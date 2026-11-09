@@ -24,7 +24,8 @@
         "ITSAppUsesNonExemptEncryption": false,
         "NSPhotoLibraryAddUsageDescription": "აპლიკაციას ფოტოს შესანახად სჭირდება გალერეაზე წვდომა."
       },
-      "buildNumber": "1"
+      "buildNumber": "2",
+      "appleTeamId": "LK7655NDX9"
     },
     "android": {
       "package": "ge.askdrteo.app",
