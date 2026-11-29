@@ -14,6 +14,7 @@ import { colors, radius, shadows, spacing, typography, themedStyles } from '@/th
 import { useT } from '@/i18n';
 import { useAuth } from '@/features/auth/auth.store';
 import { useActiveChild, useChildren } from '@/features/children/children.store';
+import { SearchFab } from '@/components/SearchFab';
 import { useEntitlements, useIsFreePlan } from '@/features/entitlements/entitlements.store';
 import { useGrowth } from '@/features/growth/growth.store';
 import { useNotifications } from '@/features/notifications/notifications.store';
@@ -87,7 +88,7 @@ export function HomeTab() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingTop: insets.top + spacing.md, paddingBottom: spacing.xl },
+          { paddingTop: insets.top + spacing.md, paddingBottom: spacing.xl + 72 },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -360,6 +361,9 @@ export function HomeTab() {
           </>
         )}
       </ScrollView>
+
+      {/* ძებნა — მარჯვენა ქვედა კუთხეში, როგორც საიტზე */}
+      {!isStaff && <SearchFab />}
     </SkyBackground>
   );
 }

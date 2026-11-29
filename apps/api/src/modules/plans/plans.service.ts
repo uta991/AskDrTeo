@@ -23,7 +23,14 @@ const PLAN_INCLUDE = {
   features: { include: { feature: true } },
 } satisfies Prisma.PlanInclude;
 
-/** მხოლოდ მომხმარებლის ვალუტა; თუ პაკეტს მასში ფასი არ აქვს — ლარი. */
+/**
+ * პაკეტის ფასი ყველგან დოლარშია ($10 / $55) — საქართველოშიც.
+ * ლარის ფასები ბაზაში რჩება (ბანკით გადახდისთვის), მაგრამ ვიტრინაში
+ * არ ჩანს. ვიზიტის ფასი კი ქვეყნის მიხედვითაა — იხ. video-visits.config.
+ */
+const PLAN_CURRENCY: Currency = 'USD';
+
+/** მხოლოდ ერთი ვალუტის ფასები; თუ პაკეტს მასში ფასი არ აქვს — ლარი. */
 function pricesIn<T extends { currency: string }>(prices: T[], currency: Currency): T[] {
   const own = prices.filter((p) => p.currency === currency);
   return own.length ? own : prices.filter((p) => p.currency === DEFAULT_CURRENCY);
@@ -40,7 +47,7 @@ export class PlansService {
   // ─── საჯარო (მობილური აპი) ───────────────────────────────────────────
 
   /** აქტიური პაკეტები ფასებითა და ფუნქციების სიით — გამოწერის ეკრანისთვის. */
-  async listPublic(currency: Currency = DEFAULT_CURRENCY) {
+  async listPublic() {
     const plans = await this.prisma.plan.findMany({
       where: { status: PlanStatus.ACTIVE, deletedAt: null },
       orderBy: { sortOrder: 'asc' },
@@ -57,7 +64,7 @@ export class PlansService {
       badge: plan.badge,
       colorHex: plan.colorHex,
       highlight: plan.highlight,
-      prices: pricesIn(plan.prices, currency).map((p) => ({
+      prices: pricesIn(plan.prices, PLAN_CURRENCY).map((p) => ({
         id: p.id,
         currency: p.currency,
         amountMinor: p.amountMinor,

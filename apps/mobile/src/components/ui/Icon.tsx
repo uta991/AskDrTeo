@@ -41,7 +41,8 @@ export type IconName =
   | 'sleep'
   | 'baby'
   | 'sos'
-  | 'consultation';
+  | 'consultation'
+  | 'search';
 
 interface IconProps {
   name: IconName;
@@ -67,6 +68,13 @@ export function Icon({
 
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
+      {/* ლუპა — ძებნა */}
+      {name === 'search' && (
+        <>
+          <Circle cx="11" cy="11" r="7" {...common} />
+          <Line x1="16.5" y1="16.5" x2="21" y2="21" {...common} />
+        </>
+      )}
       {name === 'home' && (
         <>
           <Path d="M3 10.5 12 3l9 7.5" {...common} />
