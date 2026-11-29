@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { currencyHeader } from './currency';
 
 export const API_URL = process.env.API_URL ?? 'http://localhost:3000/api/v1';
 
@@ -113,7 +114,10 @@ export async function getSessionUser(): Promise<SessionUser | null> {
  */
 export async function apiFetchPublic<T>(path: string): Promise<T | null> {
   try {
-    const res = await fetch(`${API_URL}${path}`, { cache: 'no-store' });
+    const res = await fetch(`${API_URL}${path}`, {
+      headers: await currencyHeader(),
+      cache: 'no-store',
+    });
     if (!res.ok) return null;
     return (await res.json()) as T;
   } catch {
@@ -160,6 +164,7 @@ export async function apiMutate<T>(
       method,
       headers: {
         Authorization: `Bearer ${token}`,
+        ...(await currencyHeader()),
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),

@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { AuditAction, Plan, PlanStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '@/common/prisma/prisma.service';
+import { DEFAULT_CURRENCY, type Currency } from '@/common/utils/currency.util';
 import { AuditService } from '../audit/audit.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 import {
@@ -22,6 +23,12 @@ const PLAN_INCLUDE = {
   features: { include: { feature: true } },
 } satisfies Prisma.PlanInclude;
 
+/** მხოლოდ მომხმარებლის ვალუტა; თუ პაკეტს მასში ფასი არ აქვს — ლარი. */
+function pricesIn<T extends { currency: string }>(prices: T[], currency: Currency): T[] {
+  const own = prices.filter((p) => p.currency === currency);
+  return own.length ? own : prices.filter((p) => p.currency === DEFAULT_CURRENCY);
+}
+
 @Injectable()
 export class PlansService {
   constructor(
@@ -33,7 +40,7 @@ export class PlansService {
   // ─── საჯარო (მობილური აპი) ───────────────────────────────────────────
 
   /** აქტიური პაკეტები ფასებითა და ფუნქციების სიით — გამოწერის ეკრანისთვის. */
-  async listPublic() {
+  async listPublic(currency: Currency = DEFAULT_CURRENCY) {
     const plans = await this.prisma.plan.findMany({
       where: { status: PlanStatus.ACTIVE, deletedAt: null },
       orderBy: { sortOrder: 'asc' },
@@ -50,7 +57,7 @@ export class PlansService {
       badge: plan.badge,
       colorHex: plan.colorHex,
       highlight: plan.highlight,
-      prices: plan.prices.map((p) => ({
+      prices: pricesIn(plan.prices, currency).map((p) => ({
         id: p.id,
         currency: p.currency,
         amountMinor: p.amountMinor,

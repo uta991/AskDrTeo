@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { apiFetchPublic, getSessionUser } from '@/lib/session';
+import { formatMoney } from '@/lib/currency';
 import { getEntitlements, planColor } from '@/lib/entitlements';
 import { SunLogo } from '../components/Brand';
 import { PlanCheckout } from '../components/PlanCheckout';
@@ -33,17 +34,6 @@ interface Plan {
   features: PlanFeature[];
 }
 
-/**
- * თეთრები ლარად.
- *
- * მრგვალი თანხა თეთრების გარეშე იწერება (199 ₾), არამრგვალი კი
- * ორი ნიშნით (19.98 ₾) — თორემ დამრგვალება ფასს ცვლიდა.
- */
-function gel(minor: number): string {
-  const amount = minor / 100;
-  return `${minor % 100 === 0 ? amount.toFixed(0) : amount.toFixed(2)} ₾`;
-}
-
 interface PriceView {
   month: string;
   /** წლიური ფასი და დანაზოგი თვიურთან შედარებით */
@@ -62,6 +52,8 @@ function priceLabel(prices: Price[]): PriceView {
   const year = prices.find((p) => p.interval === 'YEAR');
 
   if (!month) return { month: 'უფასო', year: null };
+  // ყველა ფასი ერთ ვალუტაშია — სერვერი მხოლოდ მომხმარებლისას აბრუნებს
+  const gel = (minor: number) => formatMoney(minor, month.currency);
   if (!year) return { month: `${gel(month.amountMinor)} / თვე`, year: null };
 
   const full = month.amountMinor * 12;

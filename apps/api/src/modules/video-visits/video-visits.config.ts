@@ -1,3 +1,5 @@
+import type { Currency } from '@/common/utils/currency.util';
+
 /**
  * ვიდეო ვიზიტის წესები.
  *
@@ -5,9 +7,18 @@
  * ტევადობა აქ ერთ ადგილასაა და ბაზაში არ იშლება.
  */
 
-/** ერთი ვიზიტის ფასი ცენტებში. */
+/** ერთი ვიზიტის ფასი თეთრებში — ამ თანხით იხდის ბანკში. */
 export const VISIT_PRICE_MINOR = 10000;
 export const VISIT_CURRENCY = 'GEL';
+
+/**
+ * საჩვენებელი ფასი ვალუტის მიხედვით: საქართველოში 100 ₾, სხვაგან
+ * მისი ეკვივალენტი დოლარში (~2.7 კურსით).
+ */
+export const VISIT_PRICES: Record<Currency, number> = {
+  GEL: VISIT_PRICE_MINOR,
+  USD: 3700,
+};
 
 /** დღეში რამდენი ვიდეო ვიზიტი დაიშვება. */
 export const DAILY_CAPACITY = 5;

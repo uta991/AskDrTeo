@@ -1,3 +1,4 @@
+import { currencyHeader, formatMoney } from '@/lib/currency';
 import styles from '../page.module.css';
 
 interface PlanPrice {
@@ -35,9 +36,11 @@ const API_URL = process.env.API_URL ?? 'http://localhost:3000/api/v1';
  */
 async function fetchPlans(): Promise<Plan[]> {
   try {
+    // ვალუტა ქვეყნის მიხედვითაა, ამიტომ საერთო ქეში არ გამოდგება —
+    // ერთის ლარის ფასი მეორეს დოლარის ნაცვლად დახვდებოდა.
     const res = await fetch(`${API_URL}/plans`, {
-      // ფასი იშვიათად იცვლება; წუთიანი ქეში backend-ს ზედმეტად არ ტვირთავს
-      next: { revalidate: 60 },
+      headers: await currencyHeader(),
+      cache: 'no-store',
     });
     if (!res.ok) return [];
     return (await res.json()) as Plan[];
@@ -49,8 +52,7 @@ async function fetchPlans(): Promise<Plan[]> {
 
 function formatPrice(price: PlanPrice | undefined): string {
   if (!price) return '0 ₾';
-  const symbol = price.currency === 'GEL' ? '₾' : price.currency;
-  return `${(price.amountMinor / 100).toFixed(2)} ${symbol}`;
+  return formatMoney(price.amountMinor, price.currency);
 }
 
 export async function Plans() {

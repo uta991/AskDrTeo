@@ -1,6 +1,7 @@
 import { NativeModules } from 'react-native';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
+import { CURRENCY } from '@/features/currency';
 
 /**
  * API-ის მისამართი.
@@ -117,7 +118,11 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   const { method = 'GET', body, auth = true } = options;
 
   const send = async (): Promise<Response> => {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      // ფასები ქვეყნის ვალუტაში — სერვერი სხვა ვალუტის ფასებს არ აბრუნებს
+      'x-currency': CURRENCY,
+    };
     if (auth) {
       const token = await tokenStore.access();
       if (token) headers.Authorization = `Bearer ${token}`;

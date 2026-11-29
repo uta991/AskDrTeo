@@ -100,9 +100,12 @@ const PLANS = [
     sortOrder: 2,
     colorHex: '#e8a400',
     prices: [
-      { currency: 'GEL', amountMinor: 1000, interval: BillingInterval.MONTH },
-      // წლიური ფასდაკლებით: 12 × 10 = 120 ₾-ის ნაცვლად 55 ₾
-      { currency: 'GEL', amountMinor: 5500, interval: BillingInterval.YEAR },
+      // საბაზისო ფასი დოლარშია — $10 / $55; საქართველოში მისი
+      // ეკვივალენტი ლარში (~2.7 კურსით). ვინ რას ხედავს — ქვეყნის მიხედვით.
+      { currency: 'USD', amountMinor: 1000, interval: BillingInterval.MONTH },
+      { currency: 'USD', amountMinor: 5500, interval: BillingInterval.YEAR },
+      { currency: 'GEL', amountMinor: 2700, interval: BillingInterval.MONTH },
+      { currency: 'GEL', amountMinor: 14900, interval: BillingInterval.YEAR },
     ],
     features: FULL_ACCESS,
   },

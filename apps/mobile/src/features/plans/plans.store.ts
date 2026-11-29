@@ -1,3 +1,4 @@
+import { formatMoney } from '../currency';
 import { create } from 'zustand';
 import { api } from '@/api/client';
 import { isFresh } from '../freshness';
@@ -54,11 +55,5 @@ export const usePlans = create<PlansState>((set, get) => ({
   },
 }));
 
-/** თეთრებიდან ტექსტად: 1990 → „19.90 ₾" */
-export function formatPrice(amountMinor: number, currency: string): string {
-  const symbol = currency === 'GEL' ? '₾' : currency;
-  const amount = amountMinor / 100;
-
-  // მრგვალი თანხა თეთრების გარეშე (199 ₾), არამრგვალი ორი ნიშნით (19.98 ₾)
-  return `${amountMinor % 100 === 0 ? amount.toFixed(0) : amount.toFixed(2)} ${symbol}`;
-}
+/** თეთრებიდან ტექსტად: 2700 → „27 ₾", 1000 USD → „$10" */
+export const formatPrice = formatMoney;

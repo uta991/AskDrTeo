@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { PaymentStatus, SubscriptionStatus, UserRole, UserStatus } from '@prisma/client';
+import { PaymentStatus, Prisma, SubscriptionStatus, UserRole, UserStatus } from '@prisma/client';
+import { toGelMinor } from '@/common/utils/currency.util';
 import { PrismaService } from '@/common/prisma/prisma.service';
 
 @Injectable()
@@ -65,27 +66,36 @@ export class StatsService {
     monthStart.setDate(1);
     monthStart.setHours(0, 0, 0, 0);
 
+    // გადახდები სხვადასხვა ვალუტაშია (ლარი, დოლარი) — ჯამი ლარში,
+    // დოლარი დაახლოებითი კურსით. ზუსტი თანხა ბანკის/მაღაზიის ამონაწერშია.
+    const sumInGel = async (where: Prisma.PaymentWhereInput) => {
+      const rows = await this.prisma.payment.groupBy({
+        by: ['currency'],
+        where,
+        _sum: { amountMinor: true },
+        _count: true,
+      });
+      return {
+        _sum: {
+          amountMinor: rows.reduce(
+            (sum, row) => sum + toGelMinor(row._sum.amountMinor ?? 0, row.currency),
+            0,
+          ),
+        },
+        _count: rows.reduce((sum, row) => sum + row._count, 0),
+      };
+    };
+
     const [allTime, thisMonth, byPlan, pending, refunded] = await Promise.all([
-      this.prisma.payment.aggregate({
-        where: { status: PaymentStatus.SUCCEEDED },
-        _sum: { amountMinor: true },
-        _count: true,
-      }),
-      this.prisma.payment.aggregate({
-        where: { status: PaymentStatus.SUCCEEDED, paidAt: { gte: monthStart } },
-        _sum: { amountMinor: true },
-        _count: true,
-      }),
+      sumInGel({ status: PaymentStatus.SUCCEEDED }),
+      sumInGel({ status: PaymentStatus.SUCCEEDED, paidAt: { gte: monthStart } }),
       this.prisma.subscription.groupBy({
         by: ['planId'],
         where: { status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.TRIALING] } },
         _count: true,
       }),
       this.prisma.payment.count({ where: { status: PaymentStatus.PENDING } }),
-      this.prisma.payment.aggregate({
-        where: { status: PaymentStatus.REFUNDED },
-        _sum: { amountMinor: true },
-      }),
+      sumInGel({ status: PaymentStatus.REFUNDED }),
     ]);
 
     const plans = await this.prisma.plan.findMany({
@@ -95,7 +105,10 @@ export class StatsService {
 
     const planBreakdown = byPlan.map((row) => {
       const plan = plans.find((p) => p.id === row.planId);
-      const monthly = plan?.prices.find((price) => price.interval === 'MONTH');
+      // ჯამი ლარშია — ლარის ფასით ვითვლით (დოლარის ფასიც არსებობს)
+      const monthly = plan?.prices.find(
+        (price) => price.interval === 'MONTH' && price.currency === 'GEL',
+      );
 
       return {
         planCode: plan?.code ?? 'unknown',

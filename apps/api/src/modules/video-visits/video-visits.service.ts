@@ -30,8 +30,10 @@ import {
   LATE_COVER_PERCENT,
   REMINDER_BEFORE_MINUTES,
   VISIT_PRICE_MINOR,
+  VISIT_PRICES,
   videoVisitsEnabled,
 } from './video-visits.config';
+import { formatMoney } from '@/common/utils/currency.util';
 import {
   CancelVideoVisitDto,
   ConclusionDto,
@@ -832,7 +834,10 @@ export class VideoVisitsService {
   private async tellMissed(parentId: string, when: Date | null): Promise<void> {
     const readable = when ? formatTbilisi(when) : null;
     const share = 100 - LATE_COVER_PERCENT;
-    const price = `$${(Math.round((VISIT_PRICE_MINOR * share) / 100) / 100).toFixed(2)}`;
+    // შეტყობინებისას ვალუტა არ ვიცით — ორივე ჩანს: „30 ₾ / $11.10"
+    const price = (['GEL', 'USD'] as const)
+      .map((c) => formatMoney(Math.round((VISIT_PRICES[c] * share) / 100), c))
+      .join(' / ');
 
     await this.notifications
       .push({

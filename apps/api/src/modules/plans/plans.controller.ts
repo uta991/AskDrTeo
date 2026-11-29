@@ -2,6 +2,8 @@ import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestj
 import { PlanStatus, UserRole } from '@prisma/client';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from '@/common/decorators/public.decorator';
+import { RequestCurrency } from '@/common/decorators/request-currency.decorator';
+import type { Currency } from '@/common/utils/currency.util';
 import { Roles } from '@/common/decorators/roles.decorator';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { PlansService } from './plans.service';
@@ -20,8 +22,8 @@ export class PlansController {
   @Public()
   @Get()
   @ApiOperation({ summary: 'აქტიური პაკეტები — გამოწერის ეკრანისთვის' })
-  listPublic() {
-    return this.plans.listPublic();
+  listPublic(@RequestCurrency() currency: Currency) {
+    return this.plans.listPublic(currency);
   }
 }
 

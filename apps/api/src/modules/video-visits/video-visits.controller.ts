@@ -32,10 +32,11 @@ import { DiagnosesService } from './diagnoses.service';
 import { VideoVisitsService } from './video-visits.service';
 import {
   DAILY_CAPACITY,
-  VISIT_CURRENCY,
-  VISIT_PRICE_MINOR,
+  VISIT_PRICES,
   videoVisitsEnabled,
 } from './video-visits.config';
+import { RequestCurrency } from '@/common/decorators/request-currency.decorator';
+import { formatMoney, type Currency } from '@/common/utils/currency.util';
 
 /**
  * ვიდეო ვიზიტი — ერთჯერადი შეხვედრა ექიმთან.
@@ -66,7 +67,7 @@ export class VideoVisitsController {
 
   @Get('offer')
   @ApiOperation({ summary: 'ფასი, დღეების ტევადობა და მოქმედი უფლებები' })
-  async offer(@CurrentUser('id') userId: string) {
+  async offer(@CurrentUser('id') userId: string, @RequestCurrency() currency: Currency) {
     const [days, credits, pricing] = await Promise.all([
       this.visits.availability(),
       this.visits.credits(userId),
@@ -75,14 +76,18 @@ export class VideoVisitsController {
 
     const free = credits.filter((credit) => credit.coverPercent >= 100).length;
 
+    // საჩვენებელი ფასი მომხმარებლის ვალუტაში; ფასდაკლების პროცენტი იგივეა
+    const base = VISIT_PRICES[currency];
+    const amountMinor = Math.round((base * (100 - pricing.coverPercent)) / 100);
+
     return {
-      currency: VISIT_CURRENCY,
+      currency,
       /** ჩვეულებრივი ფასი */
-      basePrice: money(VISIT_PRICE_MINOR),
-      baseAmountMinor: VISIT_PRICE_MINOR,
+      basePrice: formatMoney(base, currency),
+      baseAmountMinor: base,
       /** რა დახვდება მშობელს ახლა — ფასდაკლება უკვე გათვალისწინებულია */
-      amountMinor: pricing.amountMinor,
-      price: money(pricing.amountMinor),
+      amountMinor,
+      price: formatMoney(amountMinor, currency),
       /** რამდენი პროცენტი ეფარება მოქმედი უფლებით */
       coverPercent: pricing.coverPercent,
       dailyCapacity: DAILY_CAPACITY,
@@ -335,10 +340,4 @@ export class AdminVideoVisitsController {
   finish(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.visits.finish(id, user.role);
   }
-}
-
-/** ცენტები დოლარად — მრგვალი თანხა ცენტების გარეშე. */
-function money(minor: number): string {
-  const amount = minor / 100;
-  return `$${minor % 100 === 0 ? amount.toFixed(0) : amount.toFixed(2)}`;
 }
