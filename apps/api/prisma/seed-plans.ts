@@ -18,7 +18,7 @@ import {
  */
 
 const FEATURES = [
-  { key: 'video_library', name: 'ვიდეო ბიბლიოთეკა', type: FeatureType.ACCESS, defaultValue: 'free_only' },
+  { key: 'video_library', name: 'ვიდეოთეკა', type: FeatureType.ACCESS, defaultValue: 'free_only' },
   // ოფლაინ ჩამოტვირთვა აპლიკაციის ფუნქციაა — პაკეტში მაშინ დაბრუნდება
   { key: 'video_download', name: 'ოფლაინ ჩამოტვირთვა', type: FeatureType.BOOLEAN, defaultValue: 'false', isActive: false },
   { key: 'chat_with_operator', name: 'ჩატი კონსულტანტთან', type: FeatureType.BOOLEAN, defaultValue: 'false' },
@@ -27,9 +27,13 @@ const FEATURES = [
   { key: 'growth_tracking', name: 'ზრდის დღიური', type: FeatureType.BOOLEAN, defaultValue: 'false' },
   { key: 'vaccination_calendar', name: 'აცრების კალენდარი', type: FeatureType.BOOLEAN, defaultValue: 'false' },
   { key: 'child_photo', name: 'ბავშვის ფოტო', type: FeatureType.BOOLEAN, defaultValue: 'false' },
-  // ახალშობილი, კვება, ძილი და მოგზაურობა — ერთი ფუნქციის ქვეშ, რომ
-  // პაკეტის ბარათი ოთხ ერთნაირ სტრიქონად არ გადაიქცეს
-  { key: 'parent_guides', name: 'გზამკვლევები, მედიკამენტი და SOS', type: FeatureType.BOOLEAN, defaultValue: 'false' },
+  // წვდომას ახალშობილზე, კვებაზე, ძილზე, მოგზაურზე, მედიკამენტსა და SOS-ზე
+  // ეს ერთი ფუნქცია წყვეტს
+  { key: 'parent_guides', name: 'გზამკვლევები: ახალშობილი, კვება, ძილი, პატარა მოგზაური', type: FeatureType.BOOLEAN, defaultValue: 'false' },
+  // მხოლოდ ვიტრინისთვის — პაკეტის ბარათზე ცალკე სტრიქონად, რომ მშობელმა
+  // დაინახოს, რას იღებს. წვდომას parent_guides წყვეტს, ეს კოდში არ მოწმდება.
+  { key: 'medications_info', name: 'მედიკამენტი — სიცხე, სიმპტომები, დოზები', type: FeatureType.BOOLEAN, defaultValue: 'false' },
+  { key: 'sos_info', name: 'SOS — პირველი დახმარება', type: FeatureType.BOOLEAN, defaultValue: 'false' },
   // რეკლამა აპლიკაციაში საერთოდ არ არის — დაპირება ცარიელი იქნებოდა
   { key: 'ad_free', name: 'რეკლამის გარეშე', type: FeatureType.BOOLEAN, defaultValue: 'false', isActive: false },
   { key: 'dose_calculator', name: 'დოზის კალკულატორი', type: FeatureType.BOOLEAN, defaultValue: 'false' },
@@ -57,6 +61,8 @@ const FULL_ACCESS = {
   vaccination_calendar: true,
   dose_calculator: true,
   parent_guides: true,
+  medications_info: true,
+  sos_info: true,
   child_photo: true,
   max_children: 'unlimited',
   max_upload_mb_image: '10',
@@ -83,6 +89,8 @@ const PLANS = [
       vaccination_calendar: false,
       dose_calculator: false,
       parent_guides: false,
+      medications_info: false,
+      sos_info: false,
       child_photo: false,
       max_children: '3',
       max_upload_mb_image: '5',
@@ -122,11 +130,31 @@ const RETIRED: { code: string; movedTo: string }[] = [
   { code: 'premium', movedTo: 'standard' },
 ];
 
+/** რიგი პაკეტის ბარათზე — ჯერ ყოველდღიური, ბოლოს ტექნიკური. */
+const DISPLAY_ORDER = [
+  'development_monitoring',
+  'growth_tracking',
+  'vaccination_calendar',
+  'dose_calculator',
+  'medications_info',
+  'sos_info',
+  'parent_guides',
+  'video_library',
+  'child_photo',
+  'max_children',
+];
+
+function sortOrderOf(key: string, index: number): number {
+  const at = DISPLAY_ORDER.indexOf(key);
+  return at >= 0 ? at + 1 : DISPLAY_ORDER.length + index + 1;
+}
+
 export async function seedPlans(prisma: PrismaClient): Promise<void> {
   for (const [i, f] of FEATURES.entries()) {
     await prisma.feature.upsert({
       where: { key: f.key },
       update: {
+        sortOrder: sortOrderOf(f.key, i),
         name: f.name,
         type: f.type,
         unit: f.unit,
@@ -134,7 +162,7 @@ export async function seedPlans(prisma: PrismaClient): Promise<void> {
         isActive: f.isActive ?? true,
         isPublic: f.isPublic ?? true,
       },
-      create: { ...f, sortOrder: i + 1 },
+      create: { ...f, sortOrder: sortOrderOf(f.key, i) },
     });
   }
   console.log(`✓ ${FEATURES.length} ფუნქცია`);

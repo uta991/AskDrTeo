@@ -71,8 +71,9 @@ export class PlansService {
         interval: p.interval,
         intervalCount: p.intervalCount,
       })),
-      // მხოლოდ ჩართული ფუნქციები — აპი მათ სიად აჩვენებს ბარათზე
-      features: plan.features
+      // მხოლოდ ჩართული ფუნქციები — აპი მათ სიად აჩვენებს ბარათზე.
+      // უფასოში შიგთავსი არაფერია — ბარათზე სია არ ჩანს (მხოლოდ აღწერა).
+      features: plan.isFree ? [] : plan.features
         // ტექნიკური ლიმიტები (ატვირთვის ზომა) ვიტრინაში არ ჩანს
         .filter((pf) => pf.enabled && pf.feature.isActive && pf.feature.isPublic)
         .sort((a, b) => a.feature.sortOrder - b.feature.sortOrder)
