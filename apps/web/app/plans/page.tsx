@@ -208,9 +208,10 @@ export default async function PlansPage() {
       </div>
 
       <p className={styles.note}>
-        {canPay
-          ? 'გადახდა ბანკის დაცულ გვერდზე ხდება — ბარათის მონაცემები AskDrTeo-ს არ გადმოეცემა.'
-          : 'გადახდის მეთოდის დასაკავშირებლად დაგვიკავშირდით — გამოწერას ხელით გააქტიურებთ ჩვენი გუნდი.'}
+        {canPay &&
+          'გადახდა ბანკის დაცულ გვერდზე ხდება — ბარათის მონაცემები AskDrTeo-ს არ გადმოეცემა. '}
+        თუ რაიმე პრობლემა წარმოიქმნა, მოგვწერეთ:{' '}
+        <a href="mailto:support@askdrteo.com">support@askdrteo.com</a>
       </p>
     </main>
   );
