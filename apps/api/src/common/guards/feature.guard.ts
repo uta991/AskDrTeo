@@ -30,7 +30,7 @@ export class FeatureGuard implements CanActivate {
 
     if (!(await this.entitlements.can(user.id, featureKey))) {
       throw new ForbiddenException({
-        message: 'ეს ფუნქცია თქვენს პაკეტში არ შედის',
+        message: 'თქვენ არ გაქვთ გააქტიურებული ანგარიში, გთხოვთ გაააქტიუროთ პროფილიდან',
         requiredFeature: featureKey,
         upgradeRequired: true,
       });

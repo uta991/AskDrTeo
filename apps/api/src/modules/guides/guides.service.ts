@@ -103,7 +103,7 @@ export class GuidesService {
     if (free) return;
     if (await this.entitlements.can(userId, 'parent_guides')) return;
 
-    throw new ForbiddenException('ეს განყოფილება პრემიუმ პაკეტშია');
+    throw new ForbiddenException('თქვენ არ გაქვთ გააქტიურებული ანგარიში, გთხოვთ გაააქტიუროთ პროფილიდან');
   }
 
   private async checkedKeys(childId: string): Promise<string[]> {

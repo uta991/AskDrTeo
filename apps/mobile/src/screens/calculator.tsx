@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { LockedScreen } from '@/components/LockedScreen';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SkyBackground } from '@/components/SkyBackground';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -65,25 +66,7 @@ export function CalculatorTab() {
     min === max ? `${min} ${unit}` : `${min}–${max} ${unit}`;
 
   if (!allowed) {
-    return (
-      <SkyBackground showDoves={false}>
-        <ScreenHeader title="დოზის კალკულატორი" tone="slate" icon="syrup" />
-
-        <View style={styles.locked}>
-          <View style={styles.lockIcon}>
-            <Icon name="lock" size={22} color={colors.primaryDeep} strokeWidth={2} />
-          </View>
-
-          <Text style={styles.lockedTitle}>ეს ფუნქცია ფასიან პაკეტშია</Text>
-          <Text style={styles.lockedText}>
-            დოზის კალკულატორი სტანდარტულ და პრემიუმ პაკეტს აქვს. ზრდისა და
-            განვითარების თვალყური უფასოშიც რჩება.
-          </Text>
-
-          <Button title="პაკეტების ნახვა" onPress={() => router.push('/plans')} />
-        </View>
-      </SkyBackground>
-    );
+    return <LockedScreen title="დოზის კალკულატორი" asTab />;
   }
 
   return (

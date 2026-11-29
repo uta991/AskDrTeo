@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { LockedScreen } from '@/components/LockedScreen';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { WebView } from 'react-native-webview';
 import { SkyBackground } from '@/components/SkyBackground';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { useAuth } from '@/features/auth/auth.store';
+import { useEntitlements } from '@/features/entitlements/entitlements.store';
 import { AuthCard } from '@/components/AuthCard';
 import { Icon } from '@/components/ui/Icon';
 import { goBack } from '@/navigation/goBack';
@@ -18,12 +21,16 @@ function duration(sec: number | null): string | null {
 }
 
 export default function VideosScreen() {
+  const isStaff = useAuth((state) => !!state.user && state.user.role !== 'PARENT');
+  const allowed = useEntitlements((state) => state.can('video_library')) || isStaff;
   const { items, loading, error, load } = useVideos();
   const [playing, setPlaying] = useState<VideoCard | null>(null);
 
   useEffect(() => {
     void load().catch(() => undefined);
   }, [load]);
+
+  if (!allowed) return <LockedScreen title="ვიდეო ბიბლიოთეკა" />;
 
   if (playing?.embedUrl) {
     return (

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LockedNotice } from '@/app/components/LockedNotice';
 import { redirect } from 'next/navigation';
 import { apiFetch, getSessionUser } from '@/lib/session';
 import { can, getEntitlements } from '@/lib/entitlements';
@@ -21,29 +22,7 @@ export default async function GrowthPage({
   const entitlements = await getEntitlements();
 
   if (!can(entitlements, 'growth_tracking', user.role)) {
-    return (
-      <main className={styles.page}>
-        <Link href="/account" className={styles.back}>
-          ← უკან
-        </Link>
-
-        <div className={styles.card}>
-          <div className={styles.head}>
-            <SunLogo size={44} />
-            <h1 className={styles.title}>ზრდის დღიური</h1>
-            <p className={styles.subtitle}>
-              წონისა და სიმაღლის მრუდი სტანდარტულ და პრემიუმ პაკეტშია.
-            </p>
-          </div>
-
-          <div className={styles.upgrade}>
-            <Link href="/plans" className="btn btn-primary">
-              პაკეტების ნახვა
-            </Link>
-          </div>
-        </div>
-      </main>
-    );
+    return <LockedNotice title="ზრდის დღიური" />;
   }
 
   const params = await searchParams;

@@ -1,6 +1,8 @@
 import Link from 'next/link';
+import { LockedNotice } from '@/app/components/LockedNotice';
 import { redirect } from 'next/navigation';
 import { apiFetch, getSessionUser } from '@/lib/session';
+import { can, getEntitlements } from '@/lib/entitlements';
 import { SunLogo } from '../components/Brand';
 import { UserMenu } from '../components/UserMenu';
 import { AssessmentForm } from './AssessmentForm';
@@ -16,6 +18,10 @@ interface Child {
 export default async function DevelopmentPage() {
   const user = await getSessionUser();
   if (!user) redirect('/login');
+
+  if (!can(await getEntitlements(), 'development_monitoring', user.role)) {
+    return <LockedNotice title="განვითარება" />;
+  }
 
   const children = await apiFetch<Child[]>('/children');
 

@@ -9,8 +9,9 @@ import {
 /**
  * პაკეტების ერთადერთი წყარო.
  *
- * სამი საფეხური: უფასო (გაცნობა + ზრდა/განვითარება), სტანდარტული
- * (+ დოზის კალკულატორი) და პრემიუმი (+ AI ასისტენტი პედიატრიაში).
+ * ორი საფეხური: უფასო (რეგისტრაცია და ბავშვის პროფილი) და ერთი ფასიანი
+ * პაკეტი, რომელშიც ყველაფერი შედის — 10 ₾ თვეში ან 55 ₾ წელიწადში.
+ * ექიმთან ვიზიტი (100 ₾) და ცალკე guide-ები პაკეტის გარეთ იყიდება.
  *
  * ცალკე ფაილია, რომ პაკეტების გადაწყობა სრული seed-ის გაშვების გარეშე
  * შეიძლებოდეს — მუშა ბაზაზე დემო მომხმარებლების შექმნა დაუშვებელია.
@@ -24,14 +25,15 @@ const FEATURES = [
   { key: 'chat_priority', name: 'პრიორიტეტული პასუხი', type: FeatureType.BOOLEAN, defaultValue: 'false' },
   { key: 'max_children', name: 'ბავშვის პროფილები', type: FeatureType.LIMIT, unit: 'children', defaultValue: '1' },
   { key: 'growth_tracking', name: 'ზრდის დღიური', type: FeatureType.BOOLEAN, defaultValue: 'false' },
-  { key: 'vaccination_calendar', name: 'აცრების კალენდარი', type: FeatureType.BOOLEAN, defaultValue: 'true' },
+  { key: 'vaccination_calendar', name: 'აცრების კალენდარი', type: FeatureType.BOOLEAN, defaultValue: 'false' },
+  { key: 'child_photo', name: 'ბავშვის ფოტო', type: FeatureType.BOOLEAN, defaultValue: 'false' },
   // ახალშობილი, კვება, ძილი და მოგზაურობა — ერთი ფუნქციის ქვეშ, რომ
   // პაკეტის ბარათი ოთხ ერთნაირ სტრიქონად არ გადაიქცეს
-  { key: 'parent_guides', name: 'გზამკვლევები: ახალშობილი, კვება, ძილი, მოგზაურობა', type: FeatureType.BOOLEAN, defaultValue: 'false' },
+  { key: 'parent_guides', name: 'გზამკვლევები, მედიკამენტი და SOS', type: FeatureType.BOOLEAN, defaultValue: 'false' },
   // რეკლამა აპლიკაციაში საერთოდ არ არის — დაპირება ცარიელი იქნებოდა
   { key: 'ad_free', name: 'რეკლამის გარეშე', type: FeatureType.BOOLEAN, defaultValue: 'false', isActive: false },
   { key: 'dose_calculator', name: 'დოზის კალკულატორი', type: FeatureType.BOOLEAN, defaultValue: 'false' },
-  { key: 'development_monitoring', name: 'განვითარების მონიტორინგი', type: FeatureType.BOOLEAN, defaultValue: 'true' },
+  { key: 'development_monitoring', name: 'განვითარების მონიტორინგი', type: FeatureType.BOOLEAN, defaultValue: 'false' },
   { key: 'ai_assistant', name: 'AI ასისტენტი', type: FeatureType.BOOLEAN, defaultValue: 'false' },
   {
     key: 'monthly_free_visit',
@@ -47,94 +49,75 @@ const FEATURES = [
   { isPublic: false, key: 'max_upload_mb_document', name: 'დოკუმენტის მაქს. ზომა', type: FeatureType.LIMIT, unit: 'MB', defaultValue: '10' },
 ];
 
+/** ფასიან პაკეტში ყველაფერი შედის — ერთხელ ჩამოთვლილი, რომ ორჯერ არ დაიწეროს. */
+const FULL_ACCESS = {
+  video_library: 'all',
+  growth_tracking: true,
+  development_monitoring: true,
+  vaccination_calendar: true,
+  dose_calculator: true,
+  parent_guides: true,
+  child_photo: true,
+  max_children: 'unlimited',
+  max_upload_mb_image: '10',
+  max_upload_mb_document: '20',
+  // ჩატი ვიზიტზეა მიბმული და არა პაკეტზე, AI გაუქმებულია — RETIRED_FEATURES
+};
+
 const PLANS = [
   {
+    // რეგისტრაცია და პროფილი უფასოა, შიგთავსი — გააქტიურების შემდეგ
     code: 'free',
     name: 'უფასო',
-    description: 'განვითარების მონიტორინგი და აპლიკაციის გაცნობა',
+    description: 'რეგისტრაცია და ბავშვის პროფილი. შიგთავსის სანახავად გაააქტიურეთ ანგარიში',
     isFree: true,
     isDefault: true,
+    trialDays: 0,
     sortOrder: 1,
     colorHex: '#c4574d',
     prices: [],
     features: {
-      video_library: 'free_only',
-      chat_with_operator: false,
-      chat_priority: false,
-      max_children: '1',
-      max_upload_mb_image: '5',
-      max_upload_mb_document: '5',
-      // უფასოში მხოლოდ განვითარების მონიტორინგი — დანარჩენი ფასიანშია
-      development_monitoring: true,
+      video_library: false,
       growth_tracking: false,
+      development_monitoring: false,
       vaccination_calendar: false,
       dose_calculator: false,
-      ai_assistant: false,
-      monthly_free_visit: false,
+      parent_guides: false,
+      child_photo: false,
+      max_children: '3',
+      max_upload_mb_image: '5',
+      max_upload_mb_document: '5',
     },
   },
   {
+    // კოდი „standard" რჩება — არსებული გამოწერები და პრომო კოდები მასზეა
     code: 'standard',
-    name: 'სტანდარტული',
-    description: 'დოზის კალკულატორი, სრული ვიდეო ბიბლიოთეკა და ჩატი კონსულტანტთან',
-    badge: 'პოპულარული',
+    name: 'AskDrTeo',
+    description: 'ყველა განყოფილება: განვითარება, ზრდა, აცრები, კალკულატორი, ვიდეოები, გზამკვლევები, მედიკამენტი და SOS',
+    badge: null,
     highlight: true,
-    trialDays: 7,
+    trialDays: 0,
     sortOrder: 2,
     colorHex: '#e8a400',
     prices: [
-      { currency: 'GEL', amountMinor: 1998, interval: BillingInterval.MONTH },
-      { currency: 'GEL', amountMinor: 19900, interval: BillingInterval.YEAR },
+      { currency: 'GEL', amountMinor: 1000, interval: BillingInterval.MONTH },
+      // წლიური ფასდაკლებით: 12 × 10 = 120 ₾-ის ნაცვლად 55 ₾
+      { currency: 'GEL', amountMinor: 5500, interval: BillingInterval.YEAR },
     ],
-    features: {
-      video_library: 'all',
-      chat_with_operator: true,
-      chat_priority: false,
-      max_children: '3',
-      max_upload_mb_image: '10',
-      max_upload_mb_document: '20',
-      growth_tracking: true,
-      development_monitoring: true,
-      vaccination_calendar: true,
-      dose_calculator: true,
-      ai_assistant: false,
-      monthly_free_visit: false,
-    },
-  },
-  {
-    code: 'premium',
-    name: 'პრემიუმი',
-    description: 'AI ასისტენტი და თვეში ერთი უფასო ვიზიტი პედიატრ თეონა ტაბატაძესთან',
-    sortOrder: 3,
-    colorHex: '#007201',
-    prices: [
-      { currency: 'GEL', amountMinor: 3999, interval: BillingInterval.MONTH },
-      { currency: 'GEL', amountMinor: 39900, interval: BillingInterval.YEAR },
-    ],
-    features: {
-      video_library: 'all',
-      chat_with_operator: true,
-      chat_priority: true,
-      max_children: 'unlimited',
-      max_upload_mb_image: '25',
-      max_upload_mb_document: '100',
-      growth_tracking: true,
-      development_monitoring: true,
-      vaccination_calendar: true,
-      dose_calculator: true,
-      ai_assistant: true,
-      parent_guides: true,
-      // თვეში ერთი უფასო ვიზიტი პედიატრ თეონა ტაბატაძესთან
-      monthly_free_visit: '1',
-    },
+    features: FULL_ACCESS,
   },
 ];
 
 /** ფუნქციები, რომლებიც პაკეტებიდან მოიხსნა — სიაში აღარ ჩანს. */
-const RETIRED_FEATURES = ['ad_free', 'video_download'];
+// ჩატი ვიზიტით იხსნება, AI გაუქმებულია — პაკეტის ბარათზე აღარ უნდა ეწეროს
+const RETIRED_FEATURES = ['ad_free', 'video_download', 'chat_with_operator', 'chat_priority', 'ai_assistant', 'monthly_free_visit'];
 
 /** პაკეტები, რომლებიც აღარ იყიდება — გამომწერები მითითებულზე გადადიან. */
-const RETIRED: { code: string; movedTo: string }[] = [{ code: 'unlimited', movedTo: 'premium' }];
+const RETIRED: { code: string; movedTo: string }[] = [
+  { code: 'unlimited', movedTo: 'standard' },
+  // პაკეტი ერთია — პრემიუმის გამომწერები მასზე გადადიან
+  { code: 'premium', movedTo: 'standard' },
+];
 
 export async function seedPlans(prisma: PrismaClient): Promise<void> {
   for (const [i, f] of FEATURES.entries()) {
@@ -163,6 +146,9 @@ export async function seedPlans(prisma: PrismaClient): Promise<void> {
         description: p.description,
         sortOrder: p.sortOrder,
         colorHex: p.colorHex,
+        trialDays: p.trialDays,
+        highlight: p.highlight ?? false,
+        badge: p.badge ?? null,
       },
       create: { ...planData, status: PlanStatus.ACTIVE },
     });

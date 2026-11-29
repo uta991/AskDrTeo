@@ -1,6 +1,8 @@
 import Link from 'next/link';
+import { LockedNotice } from '@/app/components/LockedNotice';
 import { redirect } from 'next/navigation';
 import { apiFetch, getSessionUser } from '@/lib/session';
+import { can, getEntitlements } from '@/lib/entitlements';
 import { SunLogo } from '../components/Brand';
 import styles from './videos.module.css';
 
@@ -41,6 +43,10 @@ export default async function VideosPage({
 }) {
   const user = await getSessionUser();
   if (!user) redirect('/login');
+
+  if (!can(await getEntitlements(), 'video_library', user.role)) {
+    return <LockedNotice title="ვიდეოთეკა" />;
+  }
 
   const params = await searchParams;
 

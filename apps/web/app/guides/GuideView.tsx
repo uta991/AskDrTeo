@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LockedNotice } from '@/app/components/LockedNotice';
 import { apiFetch } from '@/lib/session';
 import { getEntitlements, can } from '@/lib/entitlements';
 import { FeatureIcon, type FeatureIconName } from '../components/FeatureIcon';
@@ -29,8 +30,15 @@ export interface Guide {
  * განსხვავება მხოლოდ შიგთავსშია, რომელიც სერვერიდან მოდის; ცალკე
  * გვერდები ოთხჯერ იმეორებდნენ ერთსა და იმავე განლაგებას.
  */
-/** SOS პაკეტს არ ითხოვს — სასწრაფო ინფორმაცია ყველას სჭირდება. */
-const FREE_SLUGS = ['emergency', 'medications'];
+/** სათაური დახურული ბარათისთვის — შიგთავსი გააქტიურებამდე არ იტვირთება. */
+const GUIDE_TITLES: Record<string, string> = {
+  emergency: 'SOS',
+  medications: 'მედიკამენტი',
+  newborn: 'ახალშობილი',
+  nutrition: 'კვება',
+  sleep: 'ძილი',
+  travel: 'პატარა მოგზაური',
+};
 
 export async function GuideView({
   slug,
@@ -43,31 +51,8 @@ export async function GuideView({
 }) {
   const entitlements = await getEntitlements();
 
-  if (!FREE_SLUGS.includes(slug) && !can(entitlements, 'parent_guides')) {
-    return (
-      <main className={styles.page}>
-        <Link href="/account" className={styles.back}>
-          ← უკან
-        </Link>
-
-        <div className={styles.locked}>
-          <FeatureIcon name={icon} size={44} color={accent} />
-          <h1 className={styles.title}>ეს განყოფილება პრემიუმ პაკეტშია</h1>
-          <p className={styles.intro}>
-            ახალშობილი, კვება, ძილი და მოგზაურობა — ოთხივე გზამკვლევი პრემიუმ
-            პაკეტს მოყვება.
-          </p>
-
-          <Link
-            href="/plans"
-            className="btn"
-            style={{ background: '#007201', borderColor: '#007201', color: '#ffffff' }}
-          >
-            პაკეტების ნახვა
-          </Link>
-        </div>
-      </main>
-    );
+  if (!can(entitlements, 'parent_guides')) {
+    return <LockedNotice title={GUIDE_TITLES[slug] ?? 'გზამკვლევი'} />;
   }
 
   const guide = await apiFetch<Guide>(`/guides/${slug}`);

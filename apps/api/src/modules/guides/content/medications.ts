@@ -18,7 +18,6 @@ export const MEDICATIONS_GUIDE: Guide = {
   slug: 'medications',
   title: 'მედიკამენტი',
   intro: 'აირჩიეთ სიმპტომი — ნახავთ, რა მედიკამენტი გამოიყენოთ და როდის მიმართოთ პედიატრს.',
-  free: true,
   collapsible: true,
   videoCategorySlug: 'medications',
   cards: [

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { LockedScreen } from '@/components/LockedScreen';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   ANSWER_LABELS,
@@ -10,6 +11,8 @@ import {
 } from '@askdrteo/milestones';
 import { SkyBackground } from '@/components/SkyBackground';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { useAuth } from '@/features/auth/auth.store';
+import { useEntitlements } from '@/features/entitlements/entitlements.store';
 import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/ui/Button';
 import { colors, radius, spacing, typography } from '@/theme';
@@ -33,6 +36,8 @@ const STATUS_COLOR: Record<string, string> = {
  * ანუ ვებთან იდენტურია.
  */
 export function DevelopmentTab() {
+  const isStaff = useAuth((state) => !!state.user && state.user.role !== 'PARENT');
+  const allowed = useEntitlements((state) => state.can('development_monitoring')) || isStaff;
   const activeChild = useActiveChild();
   const { questions, loading, load, submit } = useMilestones();
 
@@ -89,6 +94,8 @@ export function DevelopmentTab() {
     setAnswers({});
     setStarted(false);
   };
+
+  if (!allowed) return <LockedScreen title="განვითარების მონიტორინგი" asTab />;
 
   return (
     <SkyBackground showDoves={false}>

@@ -13,8 +13,11 @@ export function ChildAvatar({
   url,
   name,
   meta,
+  locked = false,
 }: {
   url: string | null;
+  /** ფოტო ატვირთულია, მაგრამ ანგარიში გააქტიურებული არ არის */
+  locked?: boolean;
   name: string;
   /** ასაკი და წონა — დიდ ხედში სათაურის ქვეშ */
   meta: string;
@@ -44,12 +47,13 @@ export function ChildAvatar({
         // ფოტოს გარეშე გასადიდებელი არაფერია — ღილაკი მხოლოდ ასოს აჩვენებს
         disabled={!url}
         aria-label={url ? `${name} — ფოტოს გადიდება` : name}
+        title={locked ? 'ფოტო გამოჩნდება ანგარიშის გააქტიურების შემდეგ' : undefined}
       >
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={url} alt={name} className={styles.image} />
         ) : (
-          <span className={styles.initial}>{initial}</span>
+          <span className={styles.initial}>{locked ? '🔒' : initial}</span>
         )}
       </button>
 

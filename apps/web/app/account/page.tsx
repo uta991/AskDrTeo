@@ -20,6 +20,7 @@ interface Child {
   isPreterm: boolean;
   correctedAgeMonths: number;
   avatarUrl: string | null;
+  avatarLocked?: boolean;
 }
 
 export default async function AccountPage() {
@@ -63,6 +64,7 @@ export default async function AccountPage() {
           {!!activeChild && (
             <ChildAvatar
               url={activeChild.avatarUrl}
+              locked={activeChild.avatarLocked}
               name={activeChild.firstName}
               meta={activeChild.ageLabel}
             />

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { LockedNotice } from '@/app/components/LockedNotice';
 import { redirect } from 'next/navigation';
 import { apiFetch, getSessionUser } from '@/lib/session';
 import { can, getEntitlements } from '@/lib/entitlements';
@@ -22,30 +23,7 @@ export default async function VaccinationsPage({
   const entitlements = await getEntitlements();
 
   if (!can(entitlements, 'vaccination_calendar', user.role)) {
-    return (
-      <main className={styles.page}>
-        <Link href="/account" className={styles.back}>
-          ← უკან
-        </Link>
-
-        <div className={styles.card}>
-          <div className={styles.head}>
-            <SunLogo size={44} />
-            <h1 className={styles.title}>აცრების კალენდარი</h1>
-            <p className={styles.subtitle}>
-              კალენდარი სტანდარტულ და პრემიუმ პაკეტშია — ვადები ბავშვის
-              დაბადების თარიღიდან ითვლება.
-            </p>
-          </div>
-
-          <div className={styles.upgrade}>
-            <Link href="/plans" className="btn btn-primary">
-              პაკეტების ნახვა
-            </Link>
-          </div>
-        </div>
-      </main>
-    );
+    return <LockedNotice title="აცრების კალენდარი" />;
   }
 
   const params = await searchParams;

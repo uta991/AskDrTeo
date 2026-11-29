@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { LockedScreen } from '@/components/LockedScreen';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
@@ -129,24 +130,7 @@ export default function GrowthScreen() {
   }, [points, metric]);
 
   if (!allowed) {
-    return (
-      <SkyBackground showDoves={false}>
-        <ScreenHeader title="ზრდის დღიური" onBack={goBack} />
-
-        <View style={styles.locked}>
-          <View style={styles.lockIcon}>
-            <Icon name="lock" size={22} color={colors.primaryDeep} strokeWidth={2} />
-          </View>
-
-          <Text style={styles.lockedTitle}>ეს ფუნქცია ფასიან პაკეტშია</Text>
-          <Text style={styles.lockedText}>
-            წონისა და სიმაღლის მრუდი სტანდარტულ და პრემიუმ პაკეტს აქვს.
-          </Text>
-
-          <Button title="პაკეტების ნახვა" onPress={() => router.push('/plans')} />
-        </View>
-      </SkyBackground>
-    );
+    return <LockedScreen title="ზრდის დღიური" />;
   }
 
   return (

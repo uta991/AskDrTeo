@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Child, Prisma } from '@prisma/client';
+import { Child, Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '@/common/prisma/prisma.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 import { MediaAccessService, type Viewer } from '../media/media-access.service';
@@ -12,6 +12,7 @@ import { CreateChildDto, UpdateChildDto } from './dto/child.dto';
 import { correctedAgeMonths, resolveAgeStage, type AgeStageKey } from './age-stage';
 
 const MAX_CHILDREN_FEATURE = 'max_children';
+const CHILD_PHOTO_FEATURE = 'child_photo';
 
 /** მშობლის ველები, რომლებიც პერსონალს ჩანს — პაროლი და სესიები არასდროს. */
 const PARENT_SELECT = {
@@ -29,6 +30,8 @@ export interface ChildView {
   birthDate: Date;
   gender: string;
   avatarUrl: string | null;
+  /** ფოტო ატვირთულია, მაგრამ ანგარიში გააქტიურებული არ არის */
+  avatarLocked: boolean;
   gestationalWeek: number | null;
   birthWeight: number | null;
   birthHeight: number | null;
@@ -73,12 +76,20 @@ export class ChildrenService {
    * ხელმოწერები პაკეტად გამოგვაქვს.
    */
   private async withAvatars(children: Child[], viewer: Viewer): Promise<ChildView[]> {
-    const assetIds = children.map((c) => c.avatarAssetId).filter((id): id is string => !!id);
-    const urls = await this.mediaAccess.urlsFor(assetIds, viewer);
+    // ფოტოს ატვირთვა უფასოა, ნახვა — გააქტიურებული ანგარიშით. ბმული
+    // საერთოდ არ გაიცემა, რომ გადაუხდელმა კლიენტის მხრიდან ვერ ნახოს
+    const canSee =
+      viewer.role !== UserRole.PARENT || (await this.entitlements.can(viewer.id, CHILD_PHOTO_FEATURE));
+
+    const assetIds = canSee
+      ? children.map((c) => c.avatarAssetId).filter((id): id is string => !!id)
+      : [];
+    const urls = assetIds.length ? await this.mediaAccess.urlsFor(assetIds, viewer) : {};
 
     return children.map((child) => ({
       ...this.toView(child),
       avatarUrl: child.avatarAssetId ? (urls[child.avatarAssetId] ?? null) : null,
+      avatarLocked: !canSee && !!child.avatarAssetId,
     }));
   }
 
@@ -221,6 +232,7 @@ export class ChildrenService {
       gender: child.gender,
       // ბმულს withAvatars ავსებს — ხელმოწერა უფლების შემოწმების შემდეგ
       avatarUrl: null,
+      avatarLocked: false,
       gestationalWeek: child.gestationalWeek,
       birthWeight: child.birthWeight ? Number(child.birthWeight) : null,
       birthHeight: child.birthHeight ? Number(child.birthHeight) : null,

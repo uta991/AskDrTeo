@@ -6,8 +6,8 @@
  */
 
 /** ერთი ვიზიტის ფასი ცენტებში. */
-export const VISIT_PRICE_MINOR = 3900;
-export const VISIT_CURRENCY = 'USD';
+export const VISIT_PRICE_MINOR = 10000;
+export const VISIT_CURRENCY = 'GEL';
 
 /** დღეში რამდენი ვიდეო ვიზიტი დაიშვება. */
 export const DAILY_CAPACITY = 5;

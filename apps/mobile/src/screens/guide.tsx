@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { LockedScreen } from '@/components/LockedScreen';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SkyBackground } from '@/components/SkyBackground';
@@ -31,6 +32,16 @@ interface Guide {
   videos: { slug: string; name: string; count: number } | null;
   disclaimer: string;
 }
+
+/** სათაური დახურული ეკრანისთვის — შიგთავსი გააქტიურებამდე არ იტვირთება. */
+const GUIDE_TITLES: Record<string, string> = {
+  emergency: 'SOS',
+  medications: 'მედიკამენტი',
+  newborn: 'ახალშობილი',
+  nutrition: 'კვება',
+  sleep: 'ძილი',
+  travel: 'პატარა მოგზაური',
+};
 
 /**
  * ხუთივე გზამკვლევს ერთი ეკრანი ემსახურება — განსხვავება შიგთავსშია,
@@ -107,22 +118,7 @@ export default function GuideScreen({
   }
 
   if (locked) {
-    return (
-      <SkyBackground showDoves={false}>
-        <ScreenHeader title="გზამკვლევი" onBack={goBack} />
-
-        <View style={styles.lockedWrap}>
-          <AuthCard style={styles.card}>
-            <Icon name={icon} size={40} color={tone} strokeWidth={1.9} />
-            <Text style={styles.lockedTitle}>ეს განყოფილება პრემიუმ პაკეტშია</Text>
-            <Text style={styles.body}>
-              ახალშობილი, კვება, ძილი და მოგზაურობა — ოთხივე გზამკვლევი პრემიუმს მოყვება.
-            </Text>
-            <Button title="პაკეტების ნახვა" onPress={() => router.push('/plans')} />
-          </AuthCard>
-        </View>
-      </SkyBackground>
-    );
+    return <LockedScreen title={guide?.title ?? GUIDE_TITLES[slug] ?? 'გზამკვლევი'} />;
   }
 
   if (!guide) {

@@ -15,11 +15,13 @@ import {
   type AuthenticatedUser,
 } from '@/common/decorators/current-user.decorator';
 import { RequirePermission } from '@/common/decorators/require-permission.decorator';
+import { RequireFeature } from '@/common/decorators/require-feature.decorator';
 import { MilestonesService } from './milestones.service';
 import { AgeQueryDto, CreateQuestionDto, SubmitAssessmentDto } from './dto/milestone.dto';
 
 @ApiTags('milestones')
 @Controller('milestones')
+@RequireFeature('development_monitoring')
 export class MilestonesController {
   constructor(private readonly milestones: MilestonesService) {}
 

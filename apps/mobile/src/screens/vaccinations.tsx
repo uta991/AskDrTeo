@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { LockedScreen } from '@/components/LockedScreen';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SkyBackground } from '@/components/SkyBackground';
@@ -54,24 +55,7 @@ export default function VaccinationsScreen() {
   }, [rows]);
 
   if (!allowed) {
-    return (
-      <SkyBackground showDoves={false}>
-        <ScreenHeader title="აცრების კალენდარი" onBack={goBack} />
-
-        <View style={styles.locked}>
-          <View style={styles.lockIcon}>
-            <Icon name="lock" size={22} color={colors.primaryDeep} strokeWidth={2} />
-          </View>
-
-          <Text style={styles.lockedTitle}>ეს ფუნქცია ფასიან პაკეტშია</Text>
-          <Text style={styles.lockedText}>
-            ვადები ბავშვის დაბადების თარიღიდან ითვლება და შეხსენება სამი თვით ადრე მოდის.
-          </Text>
-
-          <Button title="პაკეტების ნახვა" onPress={() => router.push('/plans')} />
-        </View>
-      </SkyBackground>
-    );
+    return <LockedScreen title="აცრების კალენდარი" />;
   }
 
   if (missing !== null) {
