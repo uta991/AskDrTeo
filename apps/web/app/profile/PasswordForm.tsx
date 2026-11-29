@@ -4,6 +4,7 @@ import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { changePassword, type ProfileState } from './actions';
 import styles from './profile.module.css';
+import { PasswordInput } from '../components/PasswordInput';
 
 function Submit() {
   const { pending } = useFormStatus();
@@ -20,25 +21,22 @@ export function PasswordForm() {
 
   return (
     <form action={formAction} className={styles.form}>
-      <input
+      <PasswordInput
         name="currentPassword"
-        type="password"
         placeholder="მიმდინარე პაროლი"
         autoComplete="current-password"
         className={styles.input}
         required
       />
-      <input
+      <PasswordInput
         name="newPassword"
-        type="password"
         placeholder="ახალი პაროლი"
         autoComplete="new-password"
         className={styles.input}
         required
       />
-      <input
+      <PasswordInput
         name="confirmPassword"
-        type="password"
         placeholder="ახალი პაროლის გამეორება"
         autoComplete="new-password"
         className={styles.input}

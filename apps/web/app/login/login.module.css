@@ -237,3 +237,16 @@
   color: var(--text-muted);
   cursor: default;
 }
+
+.forgot {
+  align-self: flex-end;
+  margin-top: -6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary-deep);
+  text-decoration: none;
+}
+
+.forgot:hover {
+  text-decoration: underline;
+}

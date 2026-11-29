@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState, useEffect, useState, useTransition } from 'react';
 import { useFormStatus } from 'react-dom';
 import {
@@ -9,6 +10,7 @@ import {
   type LoginState,
 } from '../actions/auth';
 import styles from './login.module.css';
+import { PasswordInput } from '../components/PasswordInput';
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -65,14 +67,17 @@ export function LoginForm({ next }: { next?: string }) {
 
       <label className={styles.field}>
         <span className={styles.label}>პაროლი</span>
-        <input
+        <PasswordInput
           name="password"
-          type="password"
           autoComplete="current-password"
           required
           className={styles.input}
         />
       </label>
+
+      <Link href="/forgot-password" className={styles.forgot}>
+        პაროლი დაგავიწყდათ?
+      </Link>
 
       {!!state.error && <p className={styles.error}>{state.error}</p>}
 

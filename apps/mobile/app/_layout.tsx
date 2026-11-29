@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { AppState } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -8,6 +9,7 @@ import { forgetBilling, identifyBilling } from '@/features/billing/billing';
 import { useThemeMode } from '@/theme/mode';
 import { colors } from '@/theme';
 import { useTabs } from '@/features/tabs';
+import { refreshAfterPlanChange } from '@/features/entitlements/refreshAfterPlanChange';
 
 export default function RootLayout() {
   const restore = useAuth((s) => s.restore);
@@ -25,6 +27,16 @@ export default function RootLayout() {
   useEffect(() => {
     if (userId) void identifyBilling(userId).catch(() => undefined);
     else void forgetBilling();
+  }, [userId]);
+
+  // აპში დაბრუნებისას უფლებები თავიდან — ანგარიში შეიძლება საიტზე
+  // გააქტიურდა (პრომო კოდი, გადახდა) ან ვადა გაუვიდა, აპი კი ძველს აჩვენებდა.
+  useEffect(() => {
+    if (!userId) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshAfterPlanChange();
+    });
+    return () => subscription.remove();
   }, [userId]);
 
   // თემის შეცვლისას ფერები ადგილზე იცვლება (applyPalette), ეკრანებმა

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useEntitlements } from '@/features/entitlements/entitlements.store';
+import { refreshAfterPlanChange } from '@/features/entitlements/refreshAfterPlanChange';
 import { buy, loadOffer, restore, type StoreOffer } from '@/features/billing/billing';
 import type { PurchasesPackage } from 'react-native-purchases';
 
@@ -37,7 +38,10 @@ export function StorePurchase() {
   const waitForActivation = async (): Promise<boolean> => {
     for (let i = 0; i < 8; i++) {
       await loadEntitlements(true).catch(() => undefined);
-      if (useEntitlements.getState().can(PAID_FEATURE)) return true;
+      if (useEntitlements.getState().can(PAID_FEATURE)) {
+        await refreshAfterPlanChange();
+        return true;
+      }
       await new Promise((resolve) => setTimeout(resolve, 2000));
     }
     return false;

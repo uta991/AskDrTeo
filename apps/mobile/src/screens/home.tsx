@@ -224,13 +224,6 @@ export function HomeTab() {
                 label: 'პატარა მოგზაური',
                 onPress: () => router.push('/travel'),
               },
-              {
-                key: 'guides',
-                icon: 'baby' as const,
-                color: '#E86A9B',
-                label: 'გზამკვლევები',
-                onPress: () => router.push('/guides'),
-              },
             ]
               .filter((item) => !('hidden' in item && item.hidden))
               .map((item) => (

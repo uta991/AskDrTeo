@@ -57,7 +57,9 @@ interface AuthState {
   resendOtp: (destination: string, purpose: OtpPurpose) => Promise<void>;
   loginWithGoogle: (idToken: string) => Promise<void>;
   loginWithApple: (input: AppleLoginInput) => Promise<void>;
-  forgotPassword: (identifier: string) => Promise<{ destination: string }>;
+  forgotPassword: (identifier: string) => Promise<{ destination: string | null; message?: string }>;
+  /** კოდით ახალი პაროლი — `identifier` იგივეა, რაც forgotPassword-ზე */
+  resetPassword: (identifier: string, code: string, newPassword: string) => Promise<void>;
   logout: () => Promise<void>;
   /** საკუთარი ანგარიშის სამუდამო წაშლა — მხოლოდ მშობლისთვის */
   deleteAccount: () => Promise<void>;
@@ -188,10 +190,18 @@ export const useAuth = create<AuthState>((set) => {
     },
 
     forgotPassword(identifier) {
-      return api<{ destination: string }>('/auth/forgot-password', {
+      return api<{ destination: string | null; message?: string }>('/auth/forgot-password', {
         method: 'POST',
         auth: false,
         body: { identifier },
+      });
+    },
+
+    async resetPassword(identifier, code, newPassword) {
+      await api('/auth/reset-password', {
+        method: 'POST',
+        auth: false,
+        body: { identifier, code, newPassword },
       });
     },
 

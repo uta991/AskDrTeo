@@ -4,6 +4,7 @@ import { useActionState, useState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { createStaff, type ActionState } from '../actions';
 import styles from '../admin.module.css';
+import { PasswordInput } from '../../components/PasswordInput';
 
 const ROLES = [
   { value: 'PARENT', label: 'მშობელი' },
@@ -51,9 +52,8 @@ export function CreateStaffForm() {
         required
       />
 
-      <input
+      <PasswordInput
         name="password"
-        type="password"
         placeholder="პაროლი (მინ. 8 სიმბოლო)"
         autoComplete="new-password"
         className={styles.input}

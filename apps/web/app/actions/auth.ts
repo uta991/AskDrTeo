@@ -356,3 +356,70 @@ export async function resendLoginCode(challengeId: string): Promise<{ message: s
     return { message: 'სერვერთან კავშირი ვერ დამყარდა' };
   }
 }
+
+/**
+ * პაროლის აღდგენა, I ნაბიჯი — კოდი ანგარიშის ნომერზე იგზავნება.
+ *
+ * პასუხი ერთნაირია, ანგარიში არსებობს თუ არა; ნომრის მხოლოდ ბოლო
+ * ციფრები ჩანს.
+ */
+export async function requestPasswordReset(
+  identifier: string,
+): Promise<{ ok: boolean; message: string; destination?: string | null }> {
+  const value = identifier.trim();
+  if (!value) return { ok: false, message: 'შეიყვანეთ ელ. ფოსტა ან ტელეფონი' };
+
+  try {
+    const res = await fetch(`${API_URL}/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: value }),
+      cache: 'no-store',
+    });
+    const payload = await res.json();
+    if (!res.ok) {
+      const message = Array.isArray(payload.message) ? payload.message[0] : payload.message;
+      return { ok: false, message: message ?? 'კოდი ვერ გაიგზავნა' };
+    }
+    return { ok: true, message: payload.message, destination: payload.destination };
+  } catch {
+    return { ok: false, message: 'სერვერთან კავშირი ვერ დამყარდა' };
+  }
+}
+
+export interface ResetState {
+  error?: string;
+  done?: boolean;
+}
+
+/** პაროლის აღდგენა, II ნაბიჯი — კოდი და ახალი პაროლი. */
+export async function resetPassword(_prev: ResetState, formData: FormData): Promise<ResetState> {
+  const identifier = String(formData.get('identifier') ?? '').trim();
+  const code = String(formData.get('code') ?? '').replace(/\D/g, '');
+  const newPassword = String(formData.get('newPassword') ?? '');
+  const confirmPassword = String(formData.get('confirmPassword') ?? '');
+
+  if (code.length < 4) return { error: 'შეიყვანეთ ნომერზე მიღებული კოდი' };
+  if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(newPassword)) {
+    return { error: 'პაროლი: მინიმუმ 8 სიმბოლო, ასო და ციფრი' };
+  }
+  if (newPassword !== confirmPassword) return { error: 'პაროლები არ ემთხვევა' };
+
+  try {
+    const res = await fetch(`${API_URL}/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier, code, newPassword }),
+      cache: 'no-store',
+    });
+    const payload = await res.json();
+    if (!res.ok) {
+      const message = Array.isArray(payload.message) ? payload.message[0] : payload.message;
+      return { error: message ?? 'პაროლი ვერ შეიცვალა' };
+    }
+  } catch {
+    return { error: 'სერვერთან კავშირი ვერ დამყარდა' };
+  }
+
+  return { done: true };
+}

@@ -117,8 +117,13 @@ export class ForgotPasswordDto {
 }
 
 export class ResetPasswordDto {
-  @IsString() @IsNotEmpty()
-  destination!: string;
+  /** ის ფოსტა ან ნომერი, რაც `forgot-password`-ზე შეიყვანა */
+  @IsOptional() @IsString() @IsNotEmpty()
+  identifier?: string;
+
+  /** ძველი სახელი — ძველი აპის ვერსიებისთვის */
+  @IsOptional() @IsString() @IsNotEmpty()
+  destination?: string;
 
   @IsString() @Length(4, 8)
   code!: string;

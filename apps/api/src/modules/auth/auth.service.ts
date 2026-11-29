@@ -542,40 +542,56 @@ export class AuthService {
 
   // ─── პაროლი ────────────────────────────────────────────────────────────
 
-  async forgotPassword(dto: ForgotPasswordDto): Promise<{ destination: string; message: string }> {
-    const { kind, value } = resolveIdentifier(dto.identifier);
-
-    const user = await this.prisma.user.findFirst({
-      where: kind === 'email' ? { email: value, deletedAt: null } : { phone: value, deletedAt: null },
-    });
+  async forgotPassword(dto: ForgotPasswordDto): Promise<{ destination: string | null; message: string }> {
+    const user = await this.findByIdentifier(dto.identifier);
 
     // კოდი ყოველთვის ტელეფონზე მიდის — ელ. ფოსტის არხი ჯერ არ არის ჩართული.
     if (user?.phone) {
       await this.otp.issue(user.phone, OtpPurpose.PASSWORD_RESET, user.id);
     }
 
+    // პასუხი ერთნაირია, ანგარიში არსებობს თუ არა — სხვამ ნომრით ან
+    // ფოსტით ვერ უნდა გაარკვიოს, ვინ არის დარეგისტრირებული.
     return {
-      destination: user?.phone ? this.maskPhone(user.phone) : this.maskPhone(value),
+      destination: user?.phone ? this.maskPhone(user.phone) : null,
       message: 'თუ ანგარიში არსებობს, აღდგენის კოდი გამოგზავნილია',
     };
   }
 
+  /**
+   * ახალი პაროლი აღდგენის კოდით.
+   *
+   * მომხმარებელი იმავე ფოსტას ან ნომერს გვიგზავნის, რაც პირველ ნაბიჯზე
+   * შეიყვანა; კოდი კი მის ნომერზეა გაცემული. ნომერს აქ ვპოულობთ —
+   * კლიენტმა რეალური ნომერი არ იცის და არც უნდა იცოდეს.
+   */
   async resetPassword(dto: ResetPasswordDto): Promise<{ message: string }> {
-    const destination = dto.destination.includes('@')
-      ? normalizeEmail(dto.destination)
-      : normalizePhone(dto.destination);
+    const identifier = dto.identifier ?? dto.destination;
+    if (!identifier) throw new BadRequestException('შეიყვანეთ ელ. ფოსტა ან ტელეფონი');
 
-    const { userId } = await this.otp.verify(destination, dto.code, OtpPurpose.PASSWORD_RESET);
-    if (!userId) throw new BadRequestException('მომხმარებელი ვერ მოიძებნა');
+    const user = await this.findByIdentifier(identifier);
+    if (!user?.phone) {
+      throw new BadRequestException('კოდი არ მოიძებნა, გამოითხოვეთ ახალი');
+    }
+
+    const { userId } = await this.otp.verify(user.phone, dto.code, OtpPurpose.PASSWORD_RESET);
+    if (userId !== user.id) throw new BadRequestException('კოდი არასწორია');
 
     await this.prisma.user.update({
-      where: { id: userId },
+      where: { id: user.id },
       data: { passwordHash: await argon2.hash(dto.newPassword) },
     });
 
     // პაროლი შეიცვალა — ყველა ძველი სესია უქმდება.
-    await this.tokens.revokeAllForUser(userId);
-    return { message: 'პაროლი წარმატებით შეიცვალა' };
+    await this.tokens.revokeAllForUser(user.id);
+    return { message: 'პაროლი შეიცვალა, შედით ახალი პაროლით' };
+  }
+
+  private findByIdentifier(input: string) {
+    const { kind, value } = resolveIdentifier(input);
+    return this.prisma.user.findFirst({
+      where: kind === 'email' ? { email: value, deletedAt: null } : { phone: value, deletedAt: null },
+    });
   }
 
   async changePassword(userId: string, dto: ChangePasswordDto): Promise<{ message: string }> {

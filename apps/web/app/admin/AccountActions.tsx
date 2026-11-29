@@ -9,6 +9,7 @@ import {
   type ActionState,
 } from './actions';
 import styles from './admin.module.css';
+import { PasswordInput } from '../components/PasswordInput';
 
 function Submit({ label, busyLabel, danger }: { label: string; busyLabel: string; danger?: boolean }) {
   const { pending } = useFormStatus();
@@ -50,9 +51,8 @@ export function AccountActions({ userId }: { userId: string }) {
 
       <form action={passwordAction} className={styles.inlineForm}>
         <input type="hidden" name="userId" value={userId} />
-        <input
+        <PasswordInput
           name="password"
-          type="password"
           placeholder="ახალი პაროლი"
           autoComplete="new-password"
           className={styles.input}

@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState, useTransition } from 'react';
 import { useFormStatus } from 'react-dom';
 import { register, sendPhoneCode, type RegisterState } from '../actions/auth';
 import styles from '../login/login.module.css';
+import { PasswordInput } from '../components/PasswordInput';
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -38,15 +39,25 @@ function Field({
 
       <span className={prefix ? styles.withPrefix : undefined}>
         {!!prefix && <span className={styles.prefix}>{prefix}</span>}
-        <input
-          name={name}
-          type={type}
-          placeholder={placeholder}
-          autoComplete={autoComplete}
-          autoCapitalize={type === 'email' ? 'none' : undefined}
-          className={styles.input}
-          required
-        />
+        {type === 'password' ? (
+          <PasswordInput
+            name={name}
+            placeholder={placeholder}
+            autoComplete={autoComplete}
+            className={styles.input}
+            required
+          />
+        ) : (
+          <input
+            name={name}
+            type={type}
+            placeholder={placeholder}
+            autoComplete={autoComplete}
+            autoCapitalize={type === 'email' ? 'none' : undefined}
+            className={styles.input}
+            required
+          />
+        )}
       </span>
 
       {!!error && <span className={styles.fieldError}>{error}</span>}

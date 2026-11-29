@@ -7,7 +7,7 @@ import { Icon } from '@/components/ui/Icon';
 import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useT } from '@/i18n';
 import { api } from '@/api/client';
-import { useEntitlements } from '@/features/entitlements/entitlements.store';
+import { refreshAfterPlanChange } from '@/features/entitlements/refreshAfterPlanChange';
 
 interface RedeemResult {
   type: 'DISCOUNT' | 'FREE_PLAN';
@@ -25,7 +25,6 @@ interface RedeemResult {
  */
 export function PromoRedeem() {
   const t = useT();
-  const loadEntitlements = useEntitlements((state) => state.load);
 
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -44,7 +43,7 @@ export function PromoRedeem() {
 
       setResult(response);
       setCode('');
-      await loadEntitlements().catch(() => undefined);
+      await refreshAfterPlanChange();
     } catch (e) {
       setError(e instanceof Error ? e.message : t('common', 'error'));
     } finally {
