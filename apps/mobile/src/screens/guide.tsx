@@ -24,6 +24,8 @@ interface Guide {
   slug: string;
   title: string;
   intro: string;
+  icon?: IconName;
+  accentColor?: string;
   collapsible?: boolean;
   cards: { key: string; title: string; meta?: string; body: string }[];
   checklist?: { key: string; title: string; items: ChecklistItem[] }[];
@@ -53,13 +55,15 @@ export default function GuideScreen({
   icon,
 }: {
   slug: string;
-  accent: string;
-  icon: IconName;
+  /** ძველი ეკრანები ფერს თავად გადასცემენ; ადმინის შექმნილი guide — ბაზიდან */
+  accent?: string;
+  icon?: IconName;
 }) {
-  const tone = accent;
-
   const [guide, setGuide] = useState<Guide | null>(null);
-  const [locked, setLocked] = useState(false);
+  const tone = accent ?? guide?.accentColor ?? colors.primaryText;
+  const glyph: IconName = icon ?? guide?.icon ?? 'baby';
+  /** null — ღიაა; სტრიქონი — დახურვის მიზეზი სერვერიდან */
+  const [locked, setLocked] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [checked, setChecked] = useState<Set<string>>(new Set());
 
@@ -73,10 +77,11 @@ export default function GuideScreen({
           (data.checklist ?? []).flatMap((g) => g.items.filter((i) => i.done).map((i) => i.key)),
         ),
       );
-      setLocked(false);
+      setLocked(null);
     } catch (error) {
-      // 403 = პაკეტი არ აქვს; დანარჩენი შეცდომა ცარიელ ეკრანად ჩანს
-      setLocked(error instanceof ApiError && error.status === 403);
+      // 403 — ანგარიში გააქტიურებული არ არის ან guide ცალკე იყიდება;
+      // ტექსტი სერვერიდან მოდის, რომ ფასიც ეწეროს
+      setLocked(error instanceof ApiError && error.status === 403 ? error.message : null);
     } finally {
       setLoading(false);
     }
@@ -118,7 +123,7 @@ export default function GuideScreen({
   }
 
   if (locked) {
-    return <LockedScreen title={guide?.title ?? GUIDE_TITLES[slug] ?? 'გზამკვლევი'} />;
+    return <LockedScreen title={guide?.title ?? GUIDE_TITLES[slug] ?? 'გზამკვლევი'} message={locked} />;
   }
 
   if (!guide) {

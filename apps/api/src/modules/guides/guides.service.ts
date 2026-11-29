@@ -4,16 +4,28 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { UserRole } from '@prisma/client';
 import { PrismaService } from '@/common/prisma/prisma.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
-import { GUIDES } from './content';
-import { DISCLAIMER } from './types';
+import { DISCLAIMER, type ChecklistGroup, type TravelVaccine } from './types';
+
+const LOCKED = 'თქვენ არ გაქვთ გააქტიურებული ანგარიში, გთხოვთ გაააქტიუროთ პროფილიდან';
+
+const STAFF: UserRole[] = [UserRole.OPERATOR, UserRole.ADMIN, UserRole.SUPER_ADMIN];
+
+/** ფასი ₾-ში ტექსტად — 500 → „5 ₾", 550 → „5.50 ₾". */
+export function formatGel(minor: number): string {
+  const value = minor / 100;
+  return `${minor % 100 === 0 ? value.toFixed(0) : value.toFixed(2)} ₾`;
+}
 
 /**
  * მშობლის გზამკვლევები.
  *
- * ტექსტი კოდიდან მოდის, ბაზიდან კი მხოლოდ ის, რაც ოჯახზეა მიბმული:
- * ჩეკლისტის მონიშვნები. ასე გვერდი ბაზის დატვირთვის გარეშე იხსნება.
+ * შიგთავსი ბაზიდან მოდის და ადმინი ცვლის (AdminGuidesService). წვდომა:
+ *  • ფასის გარეშე guide — ანგარიშის გააქტიურებით (`parent_guides`);
+ *  • ფასიანი — მხოლოდ ცალკე ყიდვით (GuidePurchase), პაკეტი არ ხსნის.
+ * პერსონალი ყველაფერს ხედავს.
  */
 @Injectable()
 export class GuidesService {
@@ -22,43 +34,64 @@ export class GuidesService {
     private readonly entitlements: EntitlementsService,
   ) {}
 
-  /** ხელმისაწვდომი გზამკვლევების სია — მენიუსა და ბადისთვის. */
-  list() {
-    return Object.values(GUIDES).map((guide) => ({
-      slug: guide.slug,
-      title: guide.title,
-      intro: guide.intro,
-      free: guide.free ?? false,
+  /** გამოქვეყნებული გზამკვლევების სია — მენიუსა და ბადისთვის. */
+  async list(userId: string) {
+    const [guides, owned] = await Promise.all([
+      this.prisma.guide.findMany({
+        where: { isPublished: true, deletedAt: null },
+        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        select: { id: true, slug: true, title: true, intro: true, icon: true, accentColor: true, priceMinor: true },
+      }),
+      this.prisma.guidePurchase.findMany({ where: { userId }, select: { guideId: true } }),
+    ]);
+    const ownedIds = new Set(owned.map((o) => o.guideId));
+
+    return guides.map(({ id, priceMinor, ...guide }) => ({
+      ...guide,
+      priceMinor,
+      price: priceMinor === null ? null : formatGel(priceMinor),
+      owned: priceMinor !== null && ownedIds.has(id),
     }));
   }
 
-  async findOne(slug: string, userId: string) {
-    const guide = GUIDES[slug];
+  async findOne(slug: string, userId: string, role: UserRole) {
+    const guide = await this.prisma.guide.findFirst({
+      where: { slug, deletedAt: null, ...(STAFF.includes(role) ? {} : { isPublished: true }) },
+      include: { cards: { orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] } },
+    });
     if (!guide) throw new NotFoundException('გზამკვლევი ვერ მოიძებნა');
 
-    await this.assertAccess(guide.free, userId);
+    await this.assertAccess(guide, userId, role);
 
-    // ჩეკლისტი პირველ ბავშვზეა მიბმული — იმავე ლოგიკით, რითაც მთავარი ეკრანი
+    const checklist = (guide.checklist as ChecklistGroup[] | null) ?? null;
     const child = await this.firstChild(userId);
+    const checked = checklist && child ? await this.checkedKeys(child.id) : [];
 
-    const checked = guide.checklist && child ? await this.checkedKeys(child.id) : [];
-
-    const videos = await this.prisma.videoCategory.findUnique({
-      where: { slug: guide.videoCategorySlug },
-      select: { slug: true, name: true, _count: { select: { videos: true } } },
-    });
+    const videos = guide.videoCategorySlug
+      ? await this.prisma.videoCategory.findUnique({
+          where: { slug: guide.videoCategorySlug },
+          select: { slug: true, name: true, _count: { select: { videos: true } } },
+        })
+      : null;
 
     return {
       slug: guide.slug,
       title: guide.title,
       intro: guide.intro,
-      collapsible: guide.collapsible ?? false,
-      cards: guide.cards,
-      checklist: guide.checklist?.map((group) => ({
+      icon: guide.icon,
+      accentColor: guide.accentColor,
+      collapsible: guide.collapsible,
+      cards: guide.cards.map((card) => ({
+        key: card.id,
+        title: card.title,
+        meta: card.meta ?? undefined,
+        body: card.body,
+      })),
+      checklist: checklist?.map((group) => ({
         ...group,
         items: group.items.map((item) => ({ ...item, done: checked.includes(item.key) })),
       })),
-      vaccines: guide.vaccines,
+      vaccines: (guide.vaccines as TravelVaccine[] | null) ?? undefined,
       childName: child?.firstName ?? null,
       // კატეგორია ცარიელი რომ იყოს, ბმულს აზრი არ აქვს
       videos:
@@ -70,23 +103,22 @@ export class GuidesService {
   }
 
   /** ერთი პუნქტის მონიშვნა ან მოხსნა. აბრუნებს ახალ მდგომარეობას. */
-  async toggle(slug: string, itemKey: string, done: boolean, userId: string) {
-    const guide = GUIDES[slug];
-    if (!guide?.checklist) throw new NotFoundException('ამ გზამკვლევს ჩეკლისტი არ აქვს');
+  async toggle(slug: string, itemKey: string, done: boolean, userId: string, role: UserRole) {
+    const guide = await this.prisma.guide.findFirst({ where: { slug, deletedAt: null } });
+    const checklist = (guide?.checklist as ChecklistGroup[] | null) ?? null;
+    if (!guide || !checklist) throw new NotFoundException('ამ გზამკვლევს ჩეკლისტი არ აქვს');
 
-    const known = guide.checklist.some((group) =>
-      group.items.some((item) => item.key === itemKey),
-    );
+    await this.assertAccess(guide, userId, role);
+
+    const known = checklist.some((group) => group.items.some((item) => item.key === itemKey));
     if (!known) throw new BadRequestException('უცნობი პუნქტი');
 
-    await this.assertAccess(guide.free, userId);
-
     const child = await this.firstChild(userId);
-    if (!child) throw new BadRequestException('ჯერ ბავშვის პროფილი დაამატეთ');
+    if (!child) throw new BadRequestException('ჯერ დაამატეთ ბავშვის პროფილი');
 
     const current = await this.checkedKeys(child.id);
     const next = done
-      ? [...new Set([...current, itemKey])]
+      ? Array.from(new Set([...current, itemKey]))
       : current.filter((key) => key !== itemKey);
 
     await this.prisma.travelChecklist.upsert({
@@ -98,20 +130,27 @@ export class GuidesService {
     return { checked: next };
   }
 
-  /** უფასო გზამკვლევს პაკეტი არ სჭირდება; დანარჩენს — `parent_guides`. */
-  private async assertAccess(free: boolean | undefined, userId: string): Promise<void> {
-    if (free) return;
+  private async assertAccess(
+    guide: { id: string; priceMinor: number | null },
+    userId: string,
+    role: UserRole,
+  ): Promise<void> {
+    if (STAFF.includes(role)) return;
+
+    if (guide.priceMinor !== null) {
+      const owned = await this.prisma.guidePurchase.findUnique({
+        where: { userId_guideId: { userId, guideId: guide.id } },
+      });
+      if (owned) return;
+      throw new ForbiddenException({
+        message: `ეს გზამკვლევი ცალკე იყიდება — ${formatGel(guide.priceMinor)}`,
+        purchaseRequired: true,
+        priceMinor: guide.priceMinor,
+      });
+    }
+
     if (await this.entitlements.can(userId, 'parent_guides')) return;
-
-    throw new ForbiddenException('თქვენ არ გაქვთ გააქტიურებული ანგარიში, გთხოვთ გაააქტიუროთ პროფილიდან');
-  }
-
-  private async checkedKeys(childId: string): Promise<string[]> {
-    const row = await this.prisma.travelChecklist.findUnique({
-      where: { childId },
-      select: { checked: true },
-    });
-    return row?.checked ?? [];
+    throw new ForbiddenException(LOCKED);
   }
 
   private firstChild(userId: string) {
@@ -121,4 +160,13 @@ export class GuidesService {
       select: { id: true, firstName: true },
     });
   }
+
+  private async checkedKeys(childId: string): Promise<string[]> {
+    const row = await this.prisma.travelChecklist.findUnique({
+      where: { childId },
+      select: { checked: true },
+    });
+    return row?.checked ?? [];
+  }
 }
+

@@ -23,7 +23,16 @@ export const LOCKED_MESSAGE =
  * `asTab` — მთავარი ეკრანის ტაბებისთვის (კალკულატორი, განვითარება):
  * იქ „უკან" ღილაკი არ არსებობს.
  */
-export function LockedScreen({ title, asTab = false }: { title: string; asTab?: boolean }) {
+export function LockedScreen({
+  title,
+  asTab = false,
+  message = LOCKED_MESSAGE,
+}: {
+  title: string;
+  asTab?: boolean;
+  /** ფასიანი guide-ისთვის სხვა ტექსტია — ის პაკეტით არ იხსნება */
+  message?: string;
+}) {
   const goToTab = useTabs((state) => state.goTo);
 
   const openProfile = () => {
@@ -39,7 +48,7 @@ export function LockedScreen({ title, asTab = false }: { title: string; asTab?: 
         <View style={styles.icon}>
           <Icon name="lock" size={22} color={colors.primaryDeep} strokeWidth={2} />
         </View>
-        <Text style={styles.text}>{LOCKED_MESSAGE}</Text>
+        <Text style={styles.text}>{message}</Text>
         <Button title="პროფილში გადასვლა" onPress={openProfile} />
       </View>
     </SkyBackground>

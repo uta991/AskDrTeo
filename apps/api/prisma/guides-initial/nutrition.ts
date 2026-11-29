@@ -1,4 +1,4 @@
-import type { Guide } from '../types';
+import type { Guide } from '../../src/modules/guides/types';
 
 /**
  * კვება ასაკის მიხედვით.

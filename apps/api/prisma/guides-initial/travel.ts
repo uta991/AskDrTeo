@@ -1,4 +1,4 @@
-import type { Guide } from '../types';
+import type { Guide } from '../../src/modules/guides/types';
 
 /** მოგზაურობა ბავშვთან ერთად — მომზადება, რჩევები და აცრები. */
 const CHECKLIST = [

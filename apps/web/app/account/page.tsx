@@ -97,6 +97,7 @@ export default async function AccountPage() {
               { href: '/nutrition', icon: 'nutrition', color: '#57A63A', label: 'კვება' },
               { href: '/sleep', icon: 'sleep', color: '#5B67CA', label: 'ძილი' },
               { href: '/travel', icon: 'traveler', color: '#00A3C4', label: 'პატარა მოგზაური' },
+              { href: '/guides', icon: 'baby', color: '#E86A9B', label: 'გზამკვლევები' },
             ] as { href: string; icon: FeatureIconName; color: string; label: string }[]
           ).map((tile) => (
             <Link key={tile.href} href={tile.href} className={styles.tile}>

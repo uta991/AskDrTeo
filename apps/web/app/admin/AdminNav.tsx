@@ -34,6 +34,7 @@ export function AdminNav({
     | 'vaccines'
     | 'promo'
     | 'medications'
+    | 'guides'
     | 'staff'
     | 'profile';
 }) {
@@ -82,6 +83,16 @@ export function AdminNav({
         </Link>
 
         {/* ცნობარის რედაქტირება ოპერატორს არ ეკუთვნის — დოზირებაა */}
+
+        {/* გზამკვლევები სამედიცინო ტექსტია — ოპერატორს ტაბი არ უჩანს */}
+        {(user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && (
+          <Link
+            href="/admin/guides"
+            className={active === 'guides' ? styles.tabActive : styles.tab}
+          >
+            გზამკვლევები
+          </Link>
+        )}
       </nav>
 
       <div className={styles.headerRight}>

@@ -148,7 +148,7 @@ export async function apiFetch<T>(path: string): Promise<T | null> {
  */
 export async function apiMutate<T>(
   path: string,
-  method: 'POST' | 'PATCH' | 'DELETE',
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   body?: unknown,
 ): Promise<T> {
   const token = (await getAccessToken()) ?? (await renewAccessToken());

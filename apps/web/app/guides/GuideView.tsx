@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { LockedNotice } from '@/app/components/LockedNotice';
-import { apiFetch } from '@/lib/session';
+import { apiFetch, getSessionUser } from '@/lib/session';
 import { getEntitlements, can } from '@/lib/entitlements';
 import { FeatureIcon, type FeatureIconName } from '../components/FeatureIcon';
 import { Checklist } from './Checklist';
@@ -11,6 +11,8 @@ export interface Guide {
   slug: string;
   title: string;
   intro: string;
+  icon: FeatureIconName;
+  accentColor: string;
   collapsible?: boolean;
   cards: { key: string; title: string; meta?: string; body: string }[];
   checklist?: {
@@ -40,19 +42,51 @@ const GUIDE_TITLES: Record<string, string> = {
   travel: 'პატარა მოგზაური',
 };
 
+/** სიის ჩანაწერი — ფასი და „ნაყიდია" თუ არა. */
+export interface GuideSummary {
+  slug: string;
+  title: string;
+  intro: string;
+  icon: FeatureIconName;
+  accentColor: string;
+  priceMinor: number | null;
+  price: string | null;
+  owned: boolean;
+}
+
 export async function GuideView({
   slug,
-  accent,
-  icon,
+  accent: accentProp,
+  icon: iconProp,
 }: {
   slug: string;
-  accent: string;
-  icon: FeatureIconName;
+  /** ძველი გვერდები ფერს თავად გადასცემენ; ახალი guide-ები ბაზიდან იღებენ */
+  accent?: string;
+  icon?: FeatureIconName;
 }) {
-  const entitlements = await getEntitlements();
+  const [entitlements, user, catalog] = await Promise.all([
+    getEntitlements(),
+    getSessionUser(),
+    apiFetch<GuideSummary[]>('/guides'),
+  ]);
 
-  if (!can(entitlements, 'parent_guides')) {
-    return <LockedNotice title={GUIDE_TITLES[slug] ?? 'გზამკვლევი'} />;
+  const summary = catalog?.find((g) => g.slug === slug);
+  const title = summary?.title ?? GUIDE_TITLES[slug] ?? 'გზამკვლევი';
+  const isStaff = !!user && user.role !== 'PARENT';
+
+  // ფასიანი guide პაკეტით არ იხსნება — ცალკე იყიდება
+  if (!isStaff && summary && summary.priceMinor !== null && !summary.owned) {
+    return (
+      <LockedNotice
+        title={title}
+        message={`ეს გზამკვლევი ცალკე იყიდება — ${summary.price}. ყიდვა მალე ჩაირთვება.`}
+        action={{ href: '/guides', label: 'ყველა გზამკვლევი' }}
+      />
+    );
+  }
+
+  if (!isStaff && (!summary || summary.priceMinor === null) && !can(entitlements, 'parent_guides')) {
+    return <LockedNotice title={title} />;
   }
 
   const guide = await apiFetch<Guide>(`/guides/${slug}`);
@@ -67,6 +101,9 @@ export async function GuideView({
       </main>
     );
   }
+
+  const accent = accentProp ?? guide.accentColor;
+  const icon = iconProp ?? guide.icon;
 
   return (
     <main className={styles.page}>

@@ -1,0 +1,192 @@
+/* გზამკვლევების რედაქტორი — მხოლოდ თემის ცვლადები, მუქ თემაშიც რომ იმუშაოს */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 760px;
+  margin-top: 16px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-xl);
+}
+
+.subTitle {
+  font-size: 17px;
+  margin: 0;
+}
+
+.color {
+  width: 72px;
+  height: 48px;
+  padding: 4px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.rowMain {
+  flex: 1;
+  min-width: 160px;
+}
+
+.rowTitle {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.rowTitle:hover {
+  color: var(--primary);
+}
+
+.order {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.arrow {
+  width: 28px;
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.arrow:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-primary);
+}
+
+.cardHead {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 0;
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* ისარი მარჯვნივ — ბოლო span */
+.cardHead > span:last-child {
+  margin-left: auto;
+}
+
+.cardForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.bodyArea {
+  min-height: 220px;
+  resize: vertical;
+}
+
+.secondary {
+  max-width: 760px;
+  margin-bottom: 14px;
+  padding: 14px 20px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-xl);
+}
+
+.secondary[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.summary {
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--text-primary);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.inlineRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.inlineRow input {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 560px) {
+  .inlineRow {
+    flex-wrap: wrap;
+  }
+
+  .inlineRow input {
+    flex-basis: 100%;
+  }
+}
+
+.back {
+  display: inline-block;
+  margin-top: 24px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.back:hover {
+  color: var(--primary);
+}

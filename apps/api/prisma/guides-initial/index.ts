@@ -1,4 +1,4 @@
-import type { Guide } from '../types';
+import type { Guide } from '../../src/modules/guides/types';
 import { EMERGENCY_GUIDE } from './emergency';
 import { MEDICATIONS_GUIDE } from './medications';
 import { NEWBORN_GUIDE } from './newborn';

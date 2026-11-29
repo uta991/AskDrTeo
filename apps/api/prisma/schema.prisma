@@ -84,6 +84,7 @@ model User {
   children           Child[]
   subscriptions      Subscription[]
   payments           Payment[]
+  guidePurchases     GuidePurchase[]
   watchProgress      WatchProgress[]
   videoViews         VideoView[]
   favorites          VideoFavorite[]
@@ -1889,4 +1890,78 @@ model ConversationFeedbackOperator {
   @@unique([feedbackId, operatorId])
   @@index([operatorId])
   @@map("conversation_feedback_operators")
+}
+
+/// მშობლის გზამკვლევი — ადმინი ქმნის, ცვლის და შლის (/admin/guides).
+///
+/// აქამდე ტექსტი კოდში იყო და ყოველი შესწორება პროგრამისტს სჭირდებოდა.
+model Guide {
+  id    String @id @default(uuid())
+  /// მისამართი: /newborn, /sleep… ახალი guide-ისთვის /guides/<slug>
+  slug  String @unique
+  title String
+  intro String
+
+  /// ბადის კვადრატის ხატულა და ფერი
+  icon        String  @default("baby")
+  accentColor String  @default("#E8A400")
+  /// ჩამოსაშლელი სია (სიმპტომების ცნობარი) თუ გაშლილი ბარათები
+  collapsible Boolean @default(false)
+
+  /// null — პაკეტში შედის; რიცხვი (თეთრებში) — ცალკე იყიდება
+  priceMinor Int?
+
+  videoCategorySlug String?
+  /// ChecklistGroup[] — { key, title, items: { key, label, hint? }[] }
+  checklist         Json?
+  /// { key, name, note }[] — სამოგზაურო აცრები
+  vaccines          Json?
+
+  isPublished Boolean @default(true)
+  sortOrder   Int     @default(0)
+
+  cards     GuideCard[]
+  purchases GuidePurchase[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([isPublished, sortOrder])
+  @@map("guides")
+}
+
+model GuideCard {
+  id      String @id @default(uuid())
+  guideId String
+  guide   Guide  @relation(fields: [guideId], references: [id], onDelete: Cascade)
+
+  title String
+  /// მოკლე მინიშნება სათაურის გვერდით (ასაკი, „პირველი წუთები"…)
+  meta  String?
+  /// აბზაცები ცარიელი ხაზით; {{calculator:სიტყვა}} — ბმული კალკულატორზე
+  body  String
+
+  sortOrder Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([guideId, sortOrder])
+  @@map("guide_cards")
+}
+
+/// ცალკე ნაყიდი guide — ერთხელ იყიდება და სამუდამოდ რჩება.
+model GuidePurchase {
+  id        String  @id @default(uuid())
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guideId   String
+  guide     Guide   @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  paymentId String?
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, guideId])
+  @@map("guide_purchases")
 }
