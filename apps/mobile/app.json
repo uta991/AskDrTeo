@@ -60,6 +60,10 @@
         "ios": "856661530961-1pnn07575f43ierd3ceo4ldvp1kkcvlb.apps.googleusercontent.com",
         "android": "",
         "web": "856661530961-mdaus6nmbsntp6l472lujndb0o48epc9.apps.googleusercontent.com"
+      },
+      "revenuecat": {
+        "ios": "",
+        "android": ""
       }
     },
     "icon": "./assets/images/icon.png"

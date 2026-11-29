@@ -5,6 +5,8 @@ import { Icon } from '@/components/ui/Icon';
 import { colors, radius, spacing, typography } from '@/theme';
 import { useT } from '@/i18n';
 import { formatPrice, usePlans } from '@/features/plans/plans.store';
+import { billingConfigured } from '@/features/billing/billing';
+import { StorePurchase } from '@/components/StorePurchase';
 
 /**
  * პაკეტების არჩევა.
@@ -110,14 +112,18 @@ export function PlanPicker({ currentPlanCode }: { currentPlanCode: string | null
               ))}
             </View>
 
-            {!isCurrent && (
-              <Pressable
-                style={styles.chooseButton}
-                onPress={() => setNotice(t('plans', 'comingSoon'))}
-              >
-                <Text style={styles.chooseText}>{t('plans', 'choose')}</Text>
-              </Pressable>
-            )}
+            {/* მაღაზიის გასაღებების გარეშე ყიდვა ჯერ ჩართული არ არის */}
+            {!isCurrent &&
+              (billingConfigured ? (
+                <StorePurchase />
+              ) : (
+                <Pressable
+                  style={styles.chooseButton}
+                  onPress={() => setNotice(t('plans', 'comingSoon'))}
+                >
+                  <Text style={styles.chooseText}>{t('plans', 'choose')}</Text>
+                </Pressable>
+              ))}
           </AuthCard>
         );
       })}

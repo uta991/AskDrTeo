@@ -452,6 +452,12 @@ model Subscription {
   canceledAt         DateTime?
   cancelReason       String?
 
+  /// App Store / Google Play-ის გამოწერა — RevenueCat-ის webhook ავსებს.
+  /// externalId მაღაზიის original transaction id-ია: განახლებები და
+  /// გაუქმება სწორედ ამით პოულობს თავის გამოწერას.
+  storeProvider PaymentProvider?
+  externalId    String?          @unique
+
   // ხელით გაცემული გამოწერა (ადმინის მიერ) — ფასიანი გადახდის გარეშე
   grantedByUserId String?
   grantedNote     String?

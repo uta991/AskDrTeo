@@ -33,6 +33,7 @@ import { StorageModule } from './modules/storage/storage.module';
 import { PermissionsModule } from './modules/permissions/permissions.module';
 import { PacksModule } from './modules/packs/packs.module';
 import { PaymentsModule } from './modules/payments/payments.module';
+import { BillingModule } from './modules/billing/billing.module';
 import { PlansModule } from './modules/plans/plans.module';
 import { SmsModule } from './modules/sms/sms.module';
 
@@ -60,6 +61,7 @@ import { SmsModule } from './modules/sms/sms.module';
     PlansModule,
     PacksModule,
     PaymentsModule,
+    BillingModule,
     ChildrenModule,
     StorageModule,
     MediaModule,
