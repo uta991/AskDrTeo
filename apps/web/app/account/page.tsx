@@ -84,18 +84,18 @@ export default async function AccountPage() {
         <div className={styles.tiles}>
           {(
             [
-              { href: '/emergency', icon: 'sos', color: '#E5484D', label: 'SOS' },
-              { href: '/newborn', icon: 'baby', color: '#E86A9B', label: 'ახალშობილი 0–28 დღე' },
-              { href: '/development', icon: 'head', color: '#2F6FED', label: 'განვითარება' },
-              { href: '/growth', icon: 'chart', color: '#2E9E5B', label: 'ზრდის დღიური' },
-              { href: '/vaccinations', icon: 'syringe', color: '#E5484D', label: 'ვაქცინაცია' },
               { href: '/calculator', icon: 'syrup', color: '#0EA5A5', label: 'დოზის კალკულატორი' },
+              { href: '/newborn', icon: 'baby', color: '#E86A9B', label: 'ახალშობილი 0–28 დღე' },
+              { href: '/growth', icon: 'chart', color: '#2E9E5B', label: 'ზრდის დღიური' },
+              { href: '/sleep', icon: 'sleep', color: '#5B67CA', label: 'ძილი' },
+              { href: '/development', icon: 'head', color: '#2F6FED', label: 'განვითარება' },
+              { href: '/vaccinations', icon: 'syringe', color: '#E5484D', label: 'ვაქცინაცია' },
               // AI ასისტენტი დაპაუზებულია — მის ადგილას სიმპტომების ცნობარია
               { href: '/medications', icon: 'pill', color: '#E8A400', label: 'მედიკამენტი' },
               { href: '/chat', icon: 'chat', color: '#2F6FED', label: 'ჩატი' },
               { href: '/videos', icon: 'play', color: '#E8A400', label: 'ვიდეოთეკა' },
               { href: '/nutrition', icon: 'nutrition', color: '#57A63A', label: 'კვება' },
-              { href: '/sleep', icon: 'sleep', color: '#5B67CA', label: 'ძილი' },
+              { href: '/emergency', icon: 'sos', color: '#E5484D', label: 'SOS' },
               { href: '/travel', icon: 'traveler', color: '#00A3C4', label: 'პატარა მოგზაური' },
             ] as { href: string; icon: FeatureIconName; color: string; label: string }[]
           ).map((tile) => (

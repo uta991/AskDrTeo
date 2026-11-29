@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { getSessionUser } from '@/lib/session';
 import { aiAssistantEnabled } from '@/lib/ai';
-import { ChatDock } from './components/ChatDock';
+import { SearchDock } from './components/SearchDock';
 import { THEME_BOOT_SCRIPT } from './components/theme-boot';
 import './globals.css';
 
@@ -28,7 +28,7 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // საუბრის ღილაკები მხოლოდ მშობელს — პერსონალი პანელიდან პასუხობს
+  // ძებნის ღილაკი მხოლოდ მშობელს — ძებნა ავტორიზაციას ითხოვს
   const user = await getSessionUser();
   const showAssistant = user?.role === 'PARENT' && (await aiAssistantEnabled());
 
@@ -40,7 +40,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         {children}
-        {user?.role === 'PARENT' && <ChatDock showAssistant={showAssistant} />}
+        {user?.role === 'PARENT' && <SearchDock showAssistant={showAssistant} />}
       </body>
     </html>
   );

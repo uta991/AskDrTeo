@@ -123,11 +123,11 @@ export function HomeTab() {
           <View style={styles.grid}>
             {[
               {
-                key: 'emergency',
-                icon: 'sos' as const,
-                color: '#E5484D',
-                label: 'SOS',
-                onPress: () => router.push('/emergency'),
+                key: 'calculator',
+                icon: 'syrup' as const,
+                color: '#0EA5A5',
+                label: 'კალკულატორი',
+                onPress: () => (canUseCalculator ? goToTab('calculator') : router.push('/plans')),
               },
               {
                 key: 'newborn',
@@ -135,6 +135,20 @@ export function HomeTab() {
                 color: '#E86A9B',
                 label: 'ახალშობილი',
                 onPress: () => router.push('/newborn'),
+              },
+              {
+                key: 'growth',
+                icon: 'chart' as const,
+                color: '#2E9E5B',
+                label: 'ზრდის დღიური',
+                onPress: () => router.push('/growth'),
+              },
+              {
+                key: 'sleep',
+                icon: 'sleep' as const,
+                color: '#5B67CA',
+                label: 'ძილი',
+                onPress: () => router.push('/sleep'),
               },
               {
                 key: 'symptoms',
@@ -153,25 +167,11 @@ export function HomeTab() {
                 onPress: () => goToTab('development'),
               },
               {
-                key: 'growth',
-                icon: 'chart' as const,
-                color: '#2E9E5B',
-                label: 'ზრდის დღიური',
-                onPress: () => router.push('/growth'),
-              },
-              {
                 key: 'vaccination',
                 icon: 'syringe' as const,
                 color: '#E5484D',
                 label: 'ვაქცინაცია',
                 onPress: () => router.push('/vaccinations'),
-              },
-              {
-                key: 'calculator',
-                icon: 'syrup' as const,
-                color: '#0EA5A5',
-                label: 'კალკულატორი',
-                onPress: () => (canUseCalculator ? goToTab('calculator') : router.push('/plans')),
               },
               // AI-ს ადგილას სიმპტომების ცნობარია; ასისტენტის ჩართვისას ორივე ჩანს
               {
@@ -211,11 +211,11 @@ export function HomeTab() {
                 onPress: () => router.push('/nutrition'),
               },
               {
-                key: 'sleep',
-                icon: 'sleep' as const,
-                color: '#5B67CA',
-                label: 'ძილი',
-                onPress: () => router.push('/sleep'),
+                key: 'emergency',
+                icon: 'sos' as const,
+                color: '#E5484D',
+                label: 'SOS',
+                onPress: () => router.push('/emergency'),
               },
               {
                 key: 'travel',

@@ -1,0 +1,152 @@
+.dock {
+  position: fixed;
+  right: 18px;
+  bottom: 20px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+/* მრგვალი ღილაკი — ლუპა საიტის ფერში */
+.button,
+.assistant {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  color: var(--primary-deep);
+  border: 1.5px solid var(--border);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.button:hover {
+  border-color: var(--primary);
+  transform: scale(1.04);
+}
+
+.button[aria-expanded='true'] {
+  border-color: var(--primary);
+}
+
+.assistant {
+  background: #7c5cff;
+  border-color: #7c5cff;
+}
+
+.panel {
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(520px, calc(100vh - 120px));
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card), 0 10px 30px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 12px 16px;
+  border-bottom: 1.5px solid var(--border);
+  color: var(--primary-deep);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+.close {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--surface-muted);
+  color: var(--text-primary);
+}
+
+.results {
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.hit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.hit:hover,
+.hit:focus-visible {
+  background: var(--primary-soft);
+  outline: none;
+}
+
+.kind {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary-deep);
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.snippet {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.hint {
+  margin: 0;
+  padding: 12px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 560px) {
+  .dock {
+    right: 12px;
+    bottom: 14px;
+  }
+
+  .button,
+  .assistant {
+    width: 52px;
+    height: 52px;
+  }
+}
