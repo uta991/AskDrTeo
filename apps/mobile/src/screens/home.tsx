@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -94,10 +95,13 @@ export function HomeTab() {
         <View style={styles.topBar}>
           <Logo size={60} />
 
-          <Pressable style={styles.bell} onPress={() => router.push('/notifications')}>
-            <Icon name="bell" size={22} color={colors.textPrimary} strokeWidth={1.8} />
-            {unread > 0 && <View style={styles.bellDot} />}
-          </Pressable>
+          <View style={styles.topActions}>
+            <ThemeToggle size={42} />
+            <Pressable style={styles.bell} onPress={() => router.push('/notifications')}>
+              <Icon name="bell" size={22} color={colors.textPrimary} strokeWidth={1.8} />
+              {unread > 0 && <View style={styles.bellDot} />}
+            </Pressable>
+          </View>
         </View>
 
         {/* ── მისალმება ─────────────────────────────────────── */}
@@ -519,6 +523,7 @@ const styles = themedStyles(() => StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.surfaceMuted,
   },
+  topActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, alignSelf: 'flex-end' },
   bell: {
     alignSelf: 'flex-end',
     width: 42,

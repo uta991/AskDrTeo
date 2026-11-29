@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { SocialButtons } from '@/components/ui/SocialButtons';
 import { LanguageSwitch } from '@/components/ui/LanguageSwitch';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useT } from '@/i18n';
 import { colors, spacing, typography, themedStyles } from '@/theme';
 import { useAuth } from '@/features/auth/auth.store';
@@ -101,6 +102,11 @@ export default function LoginScreen() {
           {/* ენის გადამრთველი ავტორიზაციამდეც ხელმისაწვდომია */}
           <View style={[styles.langWrap, { top: insets.top + spacing.xs }]}>
             <LanguageSwitch subtle />
+          </View>
+
+          {/* თემა — მარჯვენა კუთხეში, ენის საპირისპიროდ */}
+          <View style={[styles.themeWrap, { top: insets.top + spacing.xs }]}>
+            <ThemeToggle size={36} />
           </View>
 
           <HeroBaby>
@@ -202,6 +208,7 @@ const styles = themedStyles(() => StyleSheet.create({
   flex: { flex: 1 },
   scroll: { flexGrow: 1 },
   langWrap: { position: 'absolute', left: spacing.lg, zIndex: 10 },
+  themeWrap: { position: 'absolute', right: spacing.lg, zIndex: 10 },
   // ბარათი ფოტოს ბოლოში იწყება. გადაფარვა მინიმალურია — მეტი ბავშვის
   // ხელს ფარავდა
   cardWrap: { paddingHorizontal: spacing.xl, marginTop: spacing.md },
