@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SkyBackground } from '@/components/SkyBackground';
 import { AuthCard } from '@/components/AuthCard';
 import { Icon } from '@/components/ui/Icon';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useT } from '@/i18n';
 
 export function AdviceTab() {
@@ -36,7 +36,7 @@ export function AdviceTab() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: spacing.xl },
   header: { marginBottom: spacing.lg },
   title: { ...typography.h2, color: colors.textPrimary },
@@ -52,4 +52,4 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   empty: { ...typography.caption, color: colors.textMuted, textAlign: 'center' },
-});
+}));

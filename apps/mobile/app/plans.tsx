@@ -5,7 +5,7 @@ import { goBack } from '@/navigation/goBack';
 import { SkyBackground } from '@/components/SkyBackground';
 import { PlanPicker } from '@/components/PlanPicker';
 import { Icon } from '@/components/ui/Icon';
-import { colors, spacing } from '@/theme';
+import { colors, spacing, themedStyles } from '@/theme';
 import { useEntitlements } from '@/features/entitlements/entitlements.store';
 import { usePlans } from '@/features/plans/plans.store';
 
@@ -39,9 +39,9 @@ export default function PlansScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: spacing.xl },
   back: { alignSelf: 'flex-start', padding: spacing.xs },
   // PlanPicker-ს საკუთარი ზედა მანძილი აქვს — აქ დამატება ზედმეტია
   body: { marginTop: -spacing.md },
-});
+}));

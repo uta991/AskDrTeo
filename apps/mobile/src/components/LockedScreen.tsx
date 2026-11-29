@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { goBack } from '@/navigation/goBack';
 import { useTabs } from '@/features/tabs';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 
 /** ერთი ტექსტი ყველგან — საიტზეც ზუსტად ესაა (LockedNotice). */
 export const LOCKED_MESSAGE =
@@ -46,7 +46,7 @@ export function LockedScreen({ title, asTab = false }: { title: string; asTab?: 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   wrap: {
     flex: 1,
     alignItems: 'center',
@@ -68,4 +68,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 24,
   },
-});
+}));

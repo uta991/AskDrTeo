@@ -9,7 +9,7 @@ import { Icon } from '@/components/ui/Icon';
 import { api } from '@/api/client';
 import { FeatureTiles, type Tile } from '@/components/FeatureTiles';
 import { useTabs } from '@/features/tabs';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import { colors, radius, shadows, spacing, typography, themedStyles } from '@/theme';
 import { useT } from '@/i18n';
 import { useAuth } from '@/features/auth/auth.store';
 import { useActiveChild, useChildren } from '@/features/children/children.store';
@@ -360,7 +360,7 @@ export function HomeTab() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: spacing.xl },
 
   // ── თავსართი ────────────────────────────────────────────
@@ -414,7 +414,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
     borderWidth: 1,
-    borderColor: '#EFEFEF',
+    borderColor: colors.border,
     padding: spacing.md,
     marginBottom: spacing.lg,
     ...shadows.card,
@@ -433,7 +433,7 @@ const styles = StyleSheet.create({
     marginLeft: spacing.xs,
     paddingLeft: spacing.sm,
     borderLeftWidth: 1,
-    borderLeftColor: '#EDEDED',
+    borderLeftColor: colors.border,
   },
   nextVisitCtaText: { ...typography.small, fontSize: 13.5, fontWeight: '600', color: '#6FB6D9' },
   nextVisitText: { flex: 1, gap: 2 },
@@ -666,4 +666,4 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   newsBody: { ...typography.small, color: colors.textSecondary, lineHeight: 20 },
-});
+}));

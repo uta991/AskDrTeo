@@ -9,7 +9,7 @@ import { AdminDashboardTab } from '@/screens/admin/dashboard';
 import { CalculatorTab } from '@/screens/calculator';
 import { DevelopmentTab } from '@/screens/development';
 import { AdminNewsTab } from '@/screens/admin/news';
-import { colors } from '@/theme';
+import { colors, themedStyles } from '@/theme';
 import { useT } from '@/i18n';
 import { useAuth } from '@/features/auth/auth.store';
 import { useTabs } from '@/features/tabs';
@@ -132,8 +132,8 @@ export default function MainScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.skyBottom },
   pager: { flex: 1 },
   page: { flex: 1 },
-});
+}));

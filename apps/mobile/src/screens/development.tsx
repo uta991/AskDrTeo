@@ -15,18 +15,17 @@ import { useAuth } from '@/features/auth/auth.store';
 import { useEntitlements } from '@/features/entitlements/entitlements.store';
 import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/ui/Button';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { NumberPad } from '@/components/NumberPad';
 import { useActiveChild } from '@/features/children/children.store';
 import { useMilestones } from '@/features/milestones/milestones.store';
 
 const ANSWERS: MilestoneAnswer[] = ['YES', 'SOMETIMES', 'NOT_YET', 'UNKNOWN'];
 
-const STATUS_COLOR: Record<string, string> = {
-  ON_TRACK: colors.statusOk,
-  WATCH: colors.statusWatch,
-  DISCUSS: colors.statusAlert,
-};
+// ფუნქციაა და არა ობიექტი — ფერი თემის შეცვლისას ახლიდან უნდა წაიკითხოს
+const statusColor = (status: string): string =>
+  ({ ON_TRACK: colors.statusOk, WATCH: colors.statusWatch, DISCUSS: colors.statusAlert })[status] ??
+  colors.textMuted;
 
 /**
  * განვითარების მონიტორინგი.
@@ -229,7 +228,7 @@ export function DevelopmentTab() {
                       styles.barFill,
                       {
                         width: `${Math.round(domain.ratio * 100)}%`,
-                        backgroundColor: STATUS_COLOR[domain.status],
+                        backgroundColor: statusColor(domain.status),
                       },
                     ]}
                   />
@@ -239,7 +238,7 @@ export function DevelopmentTab() {
                   <Text
                     style={[
                       styles.metaText,
-                      { color: STATUS_COLOR[domain.status], fontWeight: '700' },
+                      { color: statusColor(domain.status), fontWeight: '700' },
                     ]}
                   >
                     {STATUS_LABELS[domain.status]}
@@ -286,7 +285,7 @@ function ageText(months: number): string {
   return r === 0 ? `${y} წელი` : `${y} წელი ${r} თვე`;
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: spacing.xl },
   title: { ...typography.h2, color: colors.textPrimary },
   subtitle: {
@@ -373,4 +372,4 @@ const styles = StyleSheet.create({
   ageValue: { ...typography.h3, color: colors.textPrimary },
   agePlaceholder: { color: colors.textMuted },
   changeAge: { color: colors.primaryDeep, fontWeight: '700' },
-});
+}));

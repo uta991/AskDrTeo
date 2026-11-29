@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Icon } from '@/components/ui/Icon';
 import { useT } from '@/i18n';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import { colors, radius, shadows, spacing, typography, themedStyles } from '@/theme';
 import { useAuth } from '@/features/auth/auth.store';
 
 export default function ForgotPasswordScreen() {
@@ -123,7 +123,7 @@ export default function ForgotPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   flex: { flex: 1 },
   back: { alignSelf: 'flex-start', padding: spacing.lg },
   content: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl },
@@ -163,4 +163,4 @@ const styles = StyleSheet.create({
   },
   footerText: { ...typography.caption, color: colors.textSecondary },
   link: { ...typography.caption, color: colors.primaryDeep, fontWeight: '700' },
-});
+}));

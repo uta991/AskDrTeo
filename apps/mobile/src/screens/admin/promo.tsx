@@ -4,7 +4,7 @@ import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Icon } from '@/components/ui/Icon';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useT } from '@/i18n';
 import { api } from '@/api/client';
 import { useAdmin, type CreatePromoInput } from '@/features/admin/admin.store';
@@ -238,7 +238,7 @@ function TypePill({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   wrapper: { marginTop: spacing.xl },
   header: {
     flexDirection: 'row',
@@ -298,4 +298,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   deletePillText: { ...typography.small, color: '#FFFFFF', fontWeight: '700' },
-});
+}));

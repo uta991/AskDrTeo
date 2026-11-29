@@ -4,7 +4,7 @@ import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { api } from '@/api/client';
 import { useMedications, type Medication } from '@/features/medications/medications.store';
 
@@ -366,7 +366,7 @@ export function MedicationsSection() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   wrapper: { marginTop: spacing.lg },
   title: { ...typography.h3, color: colors.textPrimary },
   hint: { ...typography.small, color: colors.textMuted, marginBottom: spacing.sm },
@@ -400,4 +400,4 @@ const styles = StyleSheet.create({
   typeText: { ...typography.small, color: colors.textSecondary },
   typeTextActive: { color: colors.textOnPrimary, fontWeight: '700' },
   error: { ...typography.small, color: colors.danger, marginTop: spacing.xs },
-});
+}));

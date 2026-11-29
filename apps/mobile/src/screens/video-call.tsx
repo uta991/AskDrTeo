@@ -21,7 +21,7 @@ import {
 } from 'react-native-agora';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/ui/Icon';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useAuth } from '@/features/auth/auth.store';
 import { pickChatFile, uploadChatFile } from '@/features/media/upload';
 import {
@@ -345,7 +345,7 @@ export default function VideoCallScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#101014' },
 
   /* ჩატი დახურულია — ვიდეო მთელ ეკრანზე */
@@ -481,4 +481,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.skyBlueDeep,
   },
-});
+}));

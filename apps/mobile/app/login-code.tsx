@@ -6,7 +6,7 @@ import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Logo } from '@/components/Logo';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useAuth } from '@/features/auth/auth.store';
 
 /**
@@ -112,7 +112,7 @@ export default function LoginCodeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   content: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing.xl },
   header: { alignItems: 'center', marginBottom: spacing.lg },
   title: { ...typography.h2, color: colors.textPrimary, marginTop: spacing.sm },
@@ -138,4 +138,4 @@ const styles = StyleSheet.create({
   resend: { alignSelf: 'center', marginTop: spacing.md, padding: spacing.sm },
   resendText: { ...typography.small, color: colors.primaryText, fontWeight: '700' },
   resendMuted: { color: colors.textMuted },
-});
+}));

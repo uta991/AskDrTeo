@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { colors, radius } from '@/theme';
+import { colors, radius, themedStyles } from '@/theme';
 import { Icon } from './Icon';
 
 interface CheckboxProps {
@@ -25,7 +25,7 @@ export function Checkbox({ checked, onChange, accessibilityLabel }: CheckboxProp
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   box: {
     width: 24,
     height: 24,
@@ -40,4 +40,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
-});
+}));

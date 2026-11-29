@@ -24,7 +24,7 @@ import {
   partsToISO,
   type DateParts,
 } from '@/components/ui/DateFields';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import { colors, radius, shadows, spacing, typography, themedStyles } from '@/theme';
 import { useT } from '@/i18n';
 import { useChildren } from '@/features/children/children.store';
 import {
@@ -314,7 +314,7 @@ function GenderPill({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   flex: { flex: 1 },
   scroll: { flexGrow: 1, paddingHorizontal: spacing.xl },
   back: { alignSelf: 'flex-start', padding: spacing.xs },
@@ -377,4 +377,4 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     textAlign: 'center',
   },
-});
+}));

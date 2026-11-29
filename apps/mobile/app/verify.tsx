@@ -16,7 +16,7 @@ import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { useT } from '@/i18n';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import { colors, radius, shadows, spacing, typography, themedStyles } from '@/theme';
 import { useAuth, type OtpPurpose } from '@/features/auth/auth.store';
 
 const CODE_LENGTH = 6;
@@ -175,7 +175,7 @@ export default function VerifyScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   flex: { flex: 1 },
   back: { alignSelf: 'flex-start', padding: spacing.lg },
   content: { flex: 1, justifyContent: 'center', paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl },
@@ -225,4 +225,4 @@ const styles = StyleSheet.create({
   resendRow: { alignItems: 'center' },
   resendText: { ...typography.caption, color: colors.textMuted },
   link: { ...typography.caption, color: colors.primaryDeep, fontWeight: '700' },
-});
+}));

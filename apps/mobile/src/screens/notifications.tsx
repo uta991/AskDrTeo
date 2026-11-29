@@ -5,7 +5,7 @@ import { SkyBackground } from '@/components/SkyBackground';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { AuthCard } from '@/components/AuthCard';
 import { goBack } from '@/navigation/goBack';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useNotifications, type AppNotification } from '@/features/notifications/notifications.store';
 
 function timeAgo(iso: string): string {
@@ -73,7 +73,7 @@ export default function NotificationsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   content: { padding: spacing.xl, gap: spacing.sm, paddingBottom: spacing.xl },
   readAll: { ...typography.small, color: colors.primaryText, fontWeight: '600', textAlign: 'right' },
   empty: { ...typography.small, color: colors.textSecondary, textAlign: 'center' },
@@ -85,4 +85,4 @@ const styles = StyleSheet.create({
   title: { ...typography.small, color: colors.textPrimary, fontWeight: '700' },
   body: { ...typography.small, fontSize: 12, color: colors.textSecondary, lineHeight: 18 },
   time: { ...typography.small, fontSize: 10, color: colors.textMuted },
-});
+}));

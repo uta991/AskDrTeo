@@ -1,6 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { colors, shadows, spacing } from '@/theme';
+import { colors, shadows, spacing, themedStyles } from '@/theme';
 import { AppleLogo, GoogleLogo } from './Icon';
 import { isGoogleConfigured } from '@/features/auth/useSocialAuth';
 
@@ -43,7 +43,7 @@ export function SocialButtons({
 
       {Platform.OS === 'ios' && (
         <CircleButton onPress={onApple} loading={appleLoading} label="შესვლა Apple ID-ით">
-          <AppleLogo size={APPLE_LOGO} />
+          <AppleLogo size={APPLE_LOGO} color={colors.textPrimary} />
         </CircleButton>
       )}
     </View>
@@ -74,7 +74,7 @@ function CircleButton({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   row: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -92,4 +92,4 @@ const styles = StyleSheet.create({
     ...shadows.input,
   },
   pressed: { opacity: 0.75, transform: [{ scale: 0.96 }] },
-});
+}));

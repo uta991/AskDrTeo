@@ -3,7 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SkyBackground } from '@/components/SkyBackground';
 import { AuthCard } from '@/components/AuthCard';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useT } from '@/i18n';
 import { money, useAdmin } from '@/features/admin/admin.store';
 
@@ -129,7 +129,7 @@ function MoneyCell({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: spacing.xl },
   title: { ...typography.h2, color: colors.textPrimary, marginBottom: spacing.lg },
   sectionTitle: {
@@ -171,4 +171,4 @@ const styles = StyleSheet.create({
   planName: { ...typography.caption, color: colors.textPrimary },
   planSubs: { ...typography.small, color: colors.textMuted },
   planRevenue: { ...typography.bodyMedium, color: colors.primaryDeep },
-});
+}));

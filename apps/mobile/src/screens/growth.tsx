@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { NumberPad } from '@/components/NumberPad';
 import { goBack } from '@/navigation/goBack';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useAuth } from '@/features/auth/auth.store';
 import { useEntitlements } from '@/features/entitlements/entitlements.store';
 import { useActiveChild } from '@/features/children/children.store';
@@ -236,7 +236,7 @@ export default function GrowthScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   content: { padding: spacing.xl, gap: spacing.sm, paddingBottom: spacing.xl },
 
   locked: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl, gap: spacing.sm },
@@ -297,4 +297,4 @@ const styles = StyleSheet.create({
   },
   historyDate: { ...typography.small, fontSize: 12, color: colors.textSecondary },
   historyValue: { ...typography.small, fontSize: 12, color: colors.textPrimary },
-});
+}));

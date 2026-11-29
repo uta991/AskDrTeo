@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SkyBackground } from '@/components/SkyBackground';
 import { AuthCard } from '@/components/AuthCard';
 import { Input } from '@/components/ui/Input';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useT } from '@/i18n';
 import { useAdmin, type AdminUser } from '@/features/admin/admin.store';
 import { usePlans } from '@/features/plans/plans.store';
@@ -168,7 +168,7 @@ function roleStyle(role: AdminUser['role']) {
   return styles.roleParent;
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: spacing.xl },
   embedded: { marginTop: spacing.lg },
   title: { ...typography.h2, color: colors.textPrimary, marginBottom: spacing.md },
@@ -208,4 +208,4 @@ const styles = StyleSheet.create({
   planOptionCurrent: { backgroundColor: colors.primary, borderColor: colors.primary },
   planOptionText: { ...typography.small, color: colors.textSecondary },
   planOptionTextCurrent: { color: colors.textOnPrimary, fontWeight: '700' },
-});
+}));

@@ -1,8 +1,9 @@
 import React from 'react';
+import { useThemeMode } from '@/theme/mode';
 import { Dimensions, Image, StyleSheet, View, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Ellipse, G } from 'react-native-svg';
-import { colors } from '@/theme';
+import { colors, themedStyles } from '@/theme';
 import { imageRatios, images } from '@/assets/images';
 
 const { width: SCREEN_W } = Dimensions.get('window');
@@ -39,6 +40,9 @@ const DOVE_LEFT_W = 128;
 const DOVE_RIGHT_W = 140;
 
 export function SkyBackground({ children, showDoves = true, style }: SkyBackgroundProps) {
+  // მტრედების ღრუბლები თეთრ ფონზეა დახატული — მუქზე კვადრატად ჩანს
+  const dark = useThemeMode((s) => s.scheme) === 'dark';
+
   return (
     <View style={[styles.root, style]}>
       <LinearGradient
@@ -56,7 +60,7 @@ export function SkyBackground({ children, showDoves = true, style }: SkyBackgrou
           <Cloud width={SCREEN_W * 0.8} opacity={0.5} />
         </View>
 
-        {showDoves && images.doveLeft && images.doveRight && (
+        {showDoves && !dark && images.doveLeft && images.doveRight && (
           <>
             <Image
               source={images.doveLeft}
@@ -95,9 +99,9 @@ export function SkyBackground({ children, showDoves = true, style }: SkyBackgrou
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.skyBottom },
   decor: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   cloud: { position: 'absolute' },
   dove: { position: 'absolute' },
-});
+}));

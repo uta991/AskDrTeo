@@ -2,7 +2,7 @@ import React from 'react';
 import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/ui/Icon';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import { colors, radius, shadows, spacing, typography, themedStyles } from '@/theme';
 
 export interface TabDescriptor {
   key: string;
@@ -62,7 +62,7 @@ export function BottomTabBar({ tabs, activeIndex, onSelect }: BottomTabBarProps)
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   bar: {
     flexDirection: 'row',
     backgroundColor: colors.surface,
@@ -113,4 +113,4 @@ const styles = StyleSheet.create({
   },
   label: { ...typography.small, fontSize: 11, color: colors.textMuted },
   labelActive: { color: colors.textPrimary, fontWeight: '600' },
-});
+}));

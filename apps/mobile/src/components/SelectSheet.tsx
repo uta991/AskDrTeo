@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/ui/Icon';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 
 export interface SelectOption {
   key: string;
@@ -111,7 +111,7 @@ export function SelectSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.25)' },
   sheet: {
     maxHeight: '78%',
@@ -159,4 +159,4 @@ const styles = StyleSheet.create({
   rowLabelActive: { color: colors.textOnPrimary, fontWeight: '700' },
   rowDetail: { ...typography.small, color: colors.textSecondary, marginTop: 2 },
   empty: { ...typography.small, color: colors.textMuted, textAlign: 'center', padding: spacing.lg },
-});
+}));

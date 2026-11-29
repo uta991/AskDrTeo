@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import { colors, radius, shadows, typography } from '@/theme';
+import { colors, radius, shadows, typography, themedStyles } from '@/theme';
 import { LANGUAGES, useLanguage } from '@/i18n';
 
 /**
@@ -53,7 +53,7 @@ export function LanguageSwitch({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   wrapper: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -93,4 +93,4 @@ const styles = StyleSheet.create({
   labelActiveSubtle: { color: colors.textSecondary, fontWeight: '600', opacity: 0.8 },
   separator: { width: 1, height: 14, backgroundColor: colors.border },
   separatorSubtle: { backgroundColor: 'rgba(191, 180, 162, 0.2)', height: 10 },
-});
+}));

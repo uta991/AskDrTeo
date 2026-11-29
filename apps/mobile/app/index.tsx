@@ -1,7 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Redirect } from 'expo-router';
-import { colors } from '@/theme';
+import { colors, themedStyles } from '@/theme';
 import { useAuth } from '@/features/auth/auth.store';
 
 /** საწყისი წერტილი — სესიის მიხედვით გადამისამართება. */
@@ -19,11 +19,11 @@ export default function Index() {
   return <Redirect href={user ? '/home' : '/login'} />;
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   center: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.skyBottom,
   },
-});
+}));

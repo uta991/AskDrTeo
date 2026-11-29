@@ -18,7 +18,7 @@ import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { goBack } from '@/navigation/goBack';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useAuth } from '@/features/auth/auth.store';
 import { useEntitlements } from '@/features/entitlements/entitlements.store';
 import { useChat, type ChatMessage } from '@/features/chat/chat.store';
@@ -305,7 +305,7 @@ export default function ChatScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   flex: { flex: 1 },
   content: { padding: spacing.xl, gap: spacing.sm },
 
@@ -450,4 +450,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   sendButtonOff: { backgroundColor: colors.surfaceMuted },
-});
+}));

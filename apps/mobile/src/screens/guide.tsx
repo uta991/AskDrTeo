@@ -11,7 +11,7 @@ import { goBack } from '@/navigation/goBack';
 import { api, ApiError } from '@/api/client';
 import { useTabs } from '@/features/tabs';
 import { useEntitlements } from '@/features/entitlements/entitlements.store';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 
 interface ChecklistItem {
   key: string;
@@ -322,7 +322,7 @@ function GuideBody({ text }: { text: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   inlineLink: {
     backgroundColor: colors.primary,
     color: colors.textPrimary,
@@ -382,4 +382,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     borderRadius: radius.lg,
   },
-});
+}));

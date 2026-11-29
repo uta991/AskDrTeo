@@ -17,7 +17,7 @@ import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { goBack } from '@/navigation/goBack';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useAuth } from '@/features/auth/auth.store';
 import { useEntitlements } from '@/features/entitlements/entitlements.store';
 import { useActiveChild } from '@/features/children/children.store';
@@ -144,7 +144,7 @@ export default function AssistantScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   flex: { flex: 1 },
   locked: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl, gap: spacing.sm },
   lockIcon: {
@@ -223,4 +223,4 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingBottom: spacing.sm,
   },
-});
+}));

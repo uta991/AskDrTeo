@@ -7,8 +7,9 @@ import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { LanguageSwitch } from '@/components/ui/LanguageSwitch';
+import { ThemeSwitch } from '@/components/ui/ThemeSwitch';
 import { PlanPicker } from '@/components/PlanPicker';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useT } from '@/i18n';
 import { useAuth } from '@/features/auth/auth.store';
 import { useChildren } from '@/features/children/children.store';
@@ -125,6 +126,9 @@ export function ProfileTab() {
           <Text style={styles.label}>{t('profile', 'language')}</Text>
           <LanguageSwitch style={styles.switch} />
 
+          <Text style={styles.label}>{t('profile', 'theme')}</Text>
+          <ThemeSwitch style={styles.switch} />
+
           <Button
             title={t('profile', 'logout')}
             variant="outline"
@@ -194,7 +198,7 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: spacing.xl },
   links: { marginBottom: spacing.sm, gap: 2 },
   linksTitle: { ...typography.bodyMedium, color: colors.textPrimary, marginBottom: spacing.xs },
@@ -236,4 +240,4 @@ const styles = StyleSheet.create({
   logout: { marginTop: spacing.xl },
   deleteLink: { alignSelf: 'center', marginTop: spacing.lg },
   deleteText: { ...typography.small, color: colors.danger },
-});
+}));

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ThemeSwitch } from './ThemeSwitch';
 import { useEffect, useRef, useState } from 'react';
 import type { SessionUser } from '@/lib/session';
 import { logout } from '../actions/auth';
@@ -182,6 +183,11 @@ export function UserMenu({ user }: { user: SessionUser | null }) {
           </Link>
 
           {/* გასვლა ბოლოშია და ცალკე გამოყოფილი — შემთხვევით არ დაიჭირო */}
+          <div className={styles.themeRow}>
+            <span>თემა</span>
+            <ThemeSwitch />
+          </div>
+
           <form action={logout} className={styles.logoutForm}>
             <button className={styles.logout} role="menuitem">
               გასვლა

@@ -54,6 +54,89 @@
   --shadow-button: 0 6px 14px rgba(255, 236, 79, 0.5);
 }
 
+/*
+ * მუქი თემა — იგივე ცვლადები, სხვა მნიშვნელობები (აპის palettes.dark).
+ *
+ * ორი გზით ირთვება: „ავტომატურში" კომპიუტერის/ტელეფონის პარამეტრით
+ * (prefers-color-scheme), ან ხელით — <html data-theme="dark">.
+ * data-theme="light" ავტომატურ მუქს ბლოკავს.
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --sky-top: #121417;
+    --sky-mid: #111316;
+    --sky-bottom: #0f1114;
+    --surface: #1c1f24;
+
+    --primary: #ffec4f;
+    --primary-dark: #f0d93a;
+    --primary-deep: #f5d547;
+    --primary-light: #3a3514;
+    --primary-soft: #2a2712;
+    --primary-text: #ffd43b;
+
+    --text-primary: #f2f2f2;
+    --text-secondary: #b0b0b0;
+    --text-muted: #8a8a8a;
+    --text-on-primary: #1a1a1a;
+
+    --border: #33373e;
+    --surface-muted: #24282e;
+
+    --danger: #ff6b5e;
+    --danger-soft: #3a1e1c;
+
+    --status-ok: #4cc27e;
+    --status-ok-soft: #16301f;
+    --status-watch: #ffc233;
+    --status-watch-soft: #33290f;
+    --status-alert: #ff6b5e;
+    --status-alert-soft: #3a1e1c;
+
+    --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --shadow-button: 0 6px 14px rgba(255, 236, 79, 0.25);
+
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --sky-top: #121417;
+  --sky-mid: #111316;
+  --sky-bottom: #0f1114;
+  --surface: #1c1f24;
+
+  --primary: #ffec4f;
+  --primary-dark: #f0d93a;
+  --primary-deep: #f5d547;
+  --primary-light: #3a3514;
+  --primary-soft: #2a2712;
+  --primary-text: #ffd43b;
+
+  --text-primary: #f2f2f2;
+  --text-secondary: #b0b0b0;
+  --text-muted: #8a8a8a;
+  --text-on-primary: #1a1a1a;
+
+  --border: #33373e;
+  --surface-muted: #24282e;
+
+  --danger: #ff6b5e;
+  --danger-soft: #3a1e1c;
+
+  --status-ok: #4cc27e;
+  --status-ok-soft: #16301f;
+  --status-watch: #ffc233;
+  --status-watch-soft: #33290f;
+  --status-alert: #ff6b5e;
+  --status-alert-soft: #3a1e1c;
+
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-button: 0 6px 14px rgba(255, 236, 79, 0.25);
+
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;

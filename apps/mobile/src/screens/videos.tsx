@@ -10,7 +10,7 @@ import { useEntitlements } from '@/features/entitlements/entitlements.store';
 import { AuthCard } from '@/components/AuthCard';
 import { Icon } from '@/components/ui/Icon';
 import { goBack } from '@/navigation/goBack';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useVideos, type VideoCard } from '@/features/videos/videos.store';
 
 /** წამები „12:34" ფორმატში. */
@@ -115,7 +115,7 @@ export default function VideosScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   content: { padding: spacing.xl, gap: spacing.sm, paddingBottom: spacing.xl },
   card: { gap: spacing.xs, padding: spacing.sm },
 
@@ -182,4 +182,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.sm,
   },
-});
+}));

@@ -7,7 +7,7 @@ import {
   View,
   type TextInputProps,
 } from 'react-native';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import { colors, radius, shadows, spacing, typography, themedStyles } from '@/theme';
 import { Icon, type IconName } from './Icon';
 
 interface InputProps extends Omit<TextInputProps, 'style'> {
@@ -96,7 +96,7 @@ export const Input = forwardRef<TextInput, InputProps>(function Input(
   );
 });
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   wrapper: { marginBottom: spacing.xs },
   field: {
     flexDirection: 'row',
@@ -141,4 +141,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     marginLeft: spacing.md,
   },
-});
+}));

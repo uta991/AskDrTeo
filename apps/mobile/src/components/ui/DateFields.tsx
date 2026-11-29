@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import { colors, radius, shadows, spacing, typography, themedStyles } from '@/theme';
 import { useT } from '@/i18n';
 
 export interface DateParts {
@@ -84,7 +84,7 @@ function Cell({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   wrapper: { marginBottom: spacing.md },
   label: { ...typography.small, color: colors.textSecondary, marginBottom: spacing.xs },
   row: { flexDirection: 'row', gap: spacing.sm },
@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   },
   cellError: { borderColor: colors.danger },
   error: { ...typography.small, color: colors.danger, marginTop: spacing.xs },
-});
+}));
 
 /**
  * სამი ველიდან ISO თარიღი.

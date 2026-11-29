@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useEntitlements } from '@/features/entitlements/entitlements.store';
 import { buy, loadOffer, restore, type StoreOffer } from '@/features/billing/billing';
 import type { PurchasesPackage } from 'react-native-purchases';
@@ -157,7 +157,7 @@ function BuyButton({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   wrap: { gap: spacing.sm, marginTop: spacing.md },
   button: {
     height: 50,
@@ -176,4 +176,4 @@ const styles = StyleSheet.create({
   legal: { ...typography.caption, color: colors.textMuted, textAlign: 'center', lineHeight: 17 },
   legalLinks: { flexDirection: 'row', justifyContent: 'center', gap: spacing.lg },
   legalLink: { ...typography.caption, color: colors.textSecondary, textDecorationLine: 'underline' },
-});
+}));

@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '@/components/ui/Icon';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 
 /**
  * ეკრანის თავსართი.
@@ -76,7 +76,7 @@ export function ScreenHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   bar: {
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.xl,
@@ -108,4 +108,4 @@ const styles = StyleSheet.create({
   },
   iconBadgeBlue: { backgroundColor: colors.skyBlueSoft },
   iconBadgeSlate: { backgroundColor: colors.slateSoft },
-});
+}));

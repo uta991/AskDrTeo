@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AuthCard } from '@/components/AuthCard';
 import { Icon } from '@/components/ui/Icon';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useT } from '@/i18n';
 import { formatPrice, usePlans } from '@/features/plans/plans.store';
 import { billingConfigured } from '@/features/billing/billing';
@@ -133,7 +133,7 @@ export function PlanPicker({ currentPlanCode }: { currentPlanCode: string | null
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   wrapper: { marginTop: spacing.xl },
   title: { ...typography.h3, color: colors.textPrimary },
   subtitle: {
@@ -193,4 +193,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.xs,
   },
-});
+}));

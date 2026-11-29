@@ -8,7 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import { colors, radius, shadows, spacing, typography, themedStyles } from '@/theme';
 import { Icon } from './Icon';
 
 interface ButtonProps {
@@ -91,7 +91,7 @@ export function Button({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   base: {
     height: 58,
     borderRadius: radius.pill,
@@ -121,4 +121,4 @@ const styles = StyleSheet.create({
   arrow: { marginLeft: spacing.sm },
   pressed: { opacity: 0.88, transform: [{ scale: 0.99 }] },
   disabled: { opacity: 0.5 },
-});
+}));

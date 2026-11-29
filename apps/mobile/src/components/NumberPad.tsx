@@ -2,7 +2,7 @@ import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/ui/Icon';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 
 /**
  * ციფრების კლავიატურა.
@@ -90,7 +90,7 @@ export function NumberPad({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.25)' },
   sheet: {
     backgroundColor: colors.surface,
@@ -131,4 +131,4 @@ const styles = StyleSheet.create({
   },
   keyPressed: { backgroundColor: colors.primary },
   keyText: { ...typography.h3, color: colors.textPrimary },
-});
+}));

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { getSessionUser } from '@/lib/session';
 import { aiAssistantEnabled } from '@/lib/ai';
 import { ChatDock } from './components/ChatDock';
+import { THEME_BOOT_SCRIPT } from './components/theme-boot';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -17,7 +18,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#FFFFFF',
+  // ბრაუზერის ზოლის ფერი თემას მიჰყვება
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#FFFFFF' },
+    { media: '(prefers-color-scheme: dark)', color: '#121417' },
+  ],
   width: 'device-width',
   initialScale: 1,
 };
@@ -28,7 +33,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const showAssistant = user?.role === 'PARENT' && (await aiAssistantEnabled());
 
   return (
-    <html lang="ka">
+    // data-theme-ს სკრიპტი ჰიდრატაციამდე სვამს — React-ს ეს არ უნდა აფრთხობდეს
+    <html lang="ka" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body>
         {children}
         {user?.role === 'PARENT' && <ChatDock showAssistant={showAssistant} />}

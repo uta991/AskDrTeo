@@ -1,7 +1,7 @@
 import React from 'react';
 import { Dimensions, Image, StyleSheet, Text, View } from 'react-native';
 import Svg, { Ellipse, G } from 'react-native-svg';
-import { colors, spacing, typography } from '@/theme';
+import { colors, spacing, typography, themedStyles } from '@/theme';
 import { images } from '@/assets/images';
 
 const { width: SCREEN_W } = Dimensions.get('window');
@@ -54,7 +54,7 @@ function PhotoPlaceholder() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   wrapper: { width: SCREEN_W },
   content: {
     alignItems: 'center',
@@ -74,4 +74,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   placeholderHint: { ...typography.small, color: colors.textMuted },
-});
+}));

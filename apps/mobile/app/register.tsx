@@ -21,7 +21,7 @@ import { Icon } from '@/components/ui/Icon';
 import { SocialButtons } from '@/components/ui/SocialButtons';
 import { images } from '@/assets/images';
 import { useT } from '@/i18n';
-import { colors, radius, shadows, spacing, typography } from '@/theme';
+import { colors, radius, shadows, spacing, typography, themedStyles } from '@/theme';
 import { useAuth } from '@/features/auth/auth.store';
 import { hasSocialLogin, useSocialAuth } from '@/features/auth/useSocialAuth';
 
@@ -274,7 +274,7 @@ export default function RegisterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   flex: { flex: 1 },
   scroll: { paddingHorizontal: spacing.xl, flexGrow: 1 },
   back: { alignSelf: 'flex-start', padding: spacing.xs },
@@ -351,4 +351,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   footerText: { ...typography.caption, color: colors.textSecondary },
-});
+}));

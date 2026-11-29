@@ -281,5 +281,5 @@
 }
 
 .pdfLink:hover {
-  background: #eaf4fa;
+  background: var(--surface-muted);
 }

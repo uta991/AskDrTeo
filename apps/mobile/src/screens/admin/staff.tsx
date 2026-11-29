@@ -4,7 +4,7 @@ import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Icon } from '@/components/ui/Icon';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useT } from '@/i18n';
 import { useAuth } from '@/features/auth/auth.store';
 import { useAdmin, type CreateStaffInput } from '@/features/admin/admin.store';
@@ -189,7 +189,7 @@ function roleStyle(role: Role) {
   return styles.roleParent;
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   wrapper: { marginTop: spacing.xl },
   header: {
     flexDirection: 'row',
@@ -225,4 +225,4 @@ const styles = StyleSheet.create({
   roleAdmin: { backgroundColor: colors.primaryDark },
   roleSuper: { backgroundColor: colors.danger },
   empty: { ...typography.small, color: colors.textMuted, textAlign: 'center' },
-});
+}));

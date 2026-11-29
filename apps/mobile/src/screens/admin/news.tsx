@@ -15,7 +15,7 @@ import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Icon } from '@/components/ui/Icon';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useT } from '@/i18n';
 import { useAuth } from '@/features/auth/auth.store';
 import { useAdmin } from '@/features/admin/admin.store';
@@ -189,7 +189,7 @@ export function AdminNewsTab() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   flex: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: spacing.xl },
   title: { ...typography.h2, color: colors.textPrimary, marginBottom: spacing.md },
@@ -240,4 +240,4 @@ const styles = StyleSheet.create({
   metaText: { ...typography.small, color: colors.textMuted },
   videoTag: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   videoTagText: { ...typography.small, color: colors.primaryDeep },
-});
+}));

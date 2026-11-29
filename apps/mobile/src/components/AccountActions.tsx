@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useT } from '@/i18n';
 import { useAdmin } from '@/features/admin/admin.store';
 
@@ -129,7 +129,7 @@ export function AccountActions({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   wrapper: {
     marginTop: spacing.md,
     paddingTop: spacing.md,
@@ -190,4 +190,4 @@ const styles = StyleSheet.create({
   deleteText: { ...typography.small, color: colors.surface, fontWeight: '700' },
   notice: { ...typography.small, color: colors.success, marginTop: spacing.sm, textAlign: 'center' },
   error: { ...typography.small, color: colors.danger, marginTop: spacing.sm, textAlign: 'center' },
-});
+}));

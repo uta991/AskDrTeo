@@ -6,7 +6,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/ui/Button';
 import { goBack } from '@/navigation/goBack';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useActiveChild } from '@/features/children/children.store';
 import { useAppointments, type Appointment } from '@/features/appointments/appointments.store';
 
@@ -118,7 +118,7 @@ export default function BookingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   content: { padding: spacing.xl, gap: spacing.sm, paddingBottom: spacing.xl },
   card: { gap: spacing.sm },
   quotaFree: { gap: spacing.xs, borderWidth: 1.5, borderColor: colors.skyBlue },
@@ -168,4 +168,4 @@ const styles = StyleSheet.create({
   historyMeta: { ...typography.small, fontSize: 11, color: colors.textSecondary },
   historyNote: { ...typography.small, fontSize: 11, color: colors.primaryDeep },
   cancel: { ...typography.small, fontSize: 12, color: colors.danger },
-});
+}));

@@ -7,7 +7,7 @@ import { AuthCard } from '@/components/AuthCard';
 import { Icon } from '@/components/ui/Icon';
 import { NumberPad } from '@/components/NumberPad';
 import { SelectSheet } from '@/components/SelectSheet';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { router } from 'expo-router';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/features/auth/auth.store';
@@ -292,7 +292,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   locked: { paddingHorizontal: spacing.xl, paddingTop: spacing.xl, gap: spacing.sm },
   lockIcon: {
     width: 46,
@@ -370,4 +370,4 @@ const styles = StyleSheet.create({
   numberSuffix: { ...typography.small, color: colors.textSecondary },
   selectRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   selectValue: { ...typography.bodyMedium, color: colors.textPrimary, flex: 1 },
-});
+}));

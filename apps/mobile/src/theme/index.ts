@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
  * პალიტრა: სუფთა თეთრი ფონი + მზისფერი ყვითელი აქცენტი.
  */
 
-export const colors = {
+const lightColors = {
   // ფონი — სუფთა თეთრი
   skyTop: '#F5F5F6',
   skyMid: '#F3F3F4',
@@ -60,6 +60,8 @@ export const colors = {
   surfaceMuted: '#F7F7F7',
   surfaceTranslucent: 'rgba(255, 255, 255, 0.92)',
   border: '#E6E6E6',
+  /** ბარათის კიდე — ღიაზე თითქმის უხილავი თეთრი */
+  cardBorder: 'rgba(255, 255, 255, 0.9)',
   borderFocus: '#FFEC4F',
 
   // სტატუსები
@@ -76,7 +78,102 @@ export const colors = {
   dangerSoft: '#FEF3F2',
   success: '#9C7C00',
   warning: '#9C7C00',
-} as const;
+};
+
+export type ColorName = keyof typeof lightColors;
+export type Palette = Record<ColorName, string>;
+
+/**
+ * მუქი თემა — იგივე სახელები, სხვა მნიშვნელობები.
+ *
+ * ყვითელი აქცენტი იგივე რჩება (#FFEC4F მუქზე კარგად იკითხება), ოღონდ
+ * „deep" ტონები, რომლებიც ღიაზე ტექსტად მუქდებოდა, აქ პირიქით ღიავდება.
+ * ყვითელ ღილაკზე ტექსტი ორივე თემაში შავია.
+ */
+const darkColors: Palette = {
+  skyTop: '#121417',
+  skyMid: '#111316',
+  skyBottom: '#0F1114',
+  cloud: '#1A1D21',
+
+  primary: '#FFEC4F',
+  primaryDark: '#F0D93A',
+  primaryDeep: '#F5D547',
+  primaryLight: '#3A3514',
+  primarySoft: '#2A2712',
+  ivory: '#E8D900',
+  tileFill: '#2B2814',
+  skyBlue: '#5FA8CC',
+  skyBlueDeep: '#7CC0E0',
+  skyBlueSoft: '#16262E',
+  slate: '#6B7079',
+  slateDeep: '#9AA0A8',
+  slateSoft: '#22252A',
+  iconGlyph: '#F2F2F2',
+  iconOutline: '#C9A200',
+  primaryText: '#FFD43B',
+
+  textPrimary: '#F2F2F2',
+  textSecondary: '#B0B0B0',
+  textMuted: '#8A8A8A',
+  textOnCard: '#E8D900',
+  textSoft: '#A39E92',
+  textOnPrimary: '#1A1A1A',
+
+  surface: '#1C1F24',
+  surfaceMuted: '#24282E',
+  surfaceTranslucent: 'rgba(28, 31, 36, 0.92)',
+  border: '#33373E',
+  cardBorder: '#2A2E34',
+  borderFocus: '#FFEC4F',
+
+  danger: '#FF6B5E',
+  statusOk: '#4CC27E',
+  statusWatch: '#FFC233',
+  statusAlert: '#FF6B5E',
+  dangerSoft: '#3A1E1C',
+  success: '#F5D547',
+  warning: '#F5D547',
+};
+
+export const palettes = { light: lightColors as Palette, dark: darkColors };
+
+/**
+ * მიმდინარე ფერები.
+ *
+ * ობიექტი ერთია და თემის შეცვლისას ადგილზე იცვლება (`applyPalette`) —
+ * ასე `colors.x` ყველგან ახალ მნიშვნელობას კითხულობს, იმპორტების
+ * შეცვლის გარეშე.
+ */
+export const colors: Palette = { ...lightColors };
+
+type Registered = { target: Record<string, unknown>; factory: () => object };
+const registry: Registered[] = [];
+
+/**
+ * თემაზე მიბმული სტილი.
+ *
+ * `StyleSheet.create` მნიშვნელობებს ფაილის ჩატვირთვისას ერთხელ იღებს —
+ * თემის შეცვლა მათ ვეღარ შეეხებოდა. აქ ქარხანა ინახება და თემის
+ * შეცვლისას თავიდან ეშვება, შედეგი კი იმავე ობიექტში იწერება: ეკრანები
+ * `styles.x`-ს ისევ იგივე ობიექტიდან კითხულობენ.
+ */
+export function themedStyles<T extends object>(factory: () => T): T {
+  const target = { ...factory() } as Record<string, unknown>;
+  registry.push({ target, factory });
+  return target as T;
+}
+
+/** ფერების და ყველა მიბმული სტილის გადაწერა. */
+export function applyPalette(scheme: 'light' | 'dark'): void {
+  Object.assign(colors, palettes[scheme]);
+
+  for (const { target, factory } of registry) {
+    const next = factory() as Record<string, unknown>;
+    for (const key of Object.keys(target)) delete target[key];
+    Object.assign(target, next);
+  }
+}
 
 export const spacing = {
   xs: 4,

@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 
 /**
  * `react-native-webview` native მოდულია.
@@ -60,7 +60,7 @@ export function NewsVideo({ url, label }: { url: string; label: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   wrapper: { marginTop: spacing.sm },
   video: {
     width: '100%',
@@ -79,4 +79,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceMuted,
   },
   noticeText: { ...typography.small, color: colors.primaryDeep, fontWeight: '600' },
-});
+}));

@@ -5,6 +5,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAuth } from '@/features/auth/auth.store';
 import { useLanguage } from '@/i18n';
 import { forgetBilling, identifyBilling } from '@/features/billing/billing';
+import { useThemeMode } from '@/theme/mode';
+import { colors } from '@/theme';
+import { useTabs } from '@/features/tabs';
 
 export default function RootLayout() {
   const restore = useAuth((s) => s.restore);
@@ -24,13 +27,24 @@ export default function RootLayout() {
     else void forgetBilling();
   }, [userId]);
 
+  // თემის შეცვლისას ფერები ადგილზე იცვლება (applyPalette), ეკრანებმა
+  // კი თავიდან უნდა დაიხატონ — Stack-ს ახალ key-ს ვაძლევთ. გადამრთველი
+  // პროფილშია, ამიტომ თავიდან დახატვისას იქვე ვბრუნდებით.
+  const scheme = useThemeMode((s) => s.scheme);
+  const version = useThemeMode((s) => s.version);
+
+  useEffect(() => {
+    if (version > 0) useTabs.getState().goTo('profile');
+  }, [version]);
+
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack
+        key={version}
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: '#F7FBFF' },
+          contentStyle: { backgroundColor: colors.skyTop },
           animation: 'slide_from_right',
         }}
       />

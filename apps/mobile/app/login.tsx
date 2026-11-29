@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/Input';
 import { SocialButtons } from '@/components/ui/SocialButtons';
 import { LanguageSwitch } from '@/components/ui/LanguageSwitch';
 import { useT } from '@/i18n';
-import { colors, spacing, typography } from '@/theme';
+import { colors, spacing, typography, themedStyles } from '@/theme';
 import { useAuth } from '@/features/auth/auth.store';
 import { hasSocialLogin, useSocialAuth } from '@/features/auth/useSocialAuth';
 import { ApiError } from '@/api/client';
@@ -198,7 +198,7 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   flex: { flex: 1 },
   scroll: { flexGrow: 1 },
   langWrap: { position: 'absolute', left: spacing.lg, zIndex: 10 },
@@ -253,4 +253,4 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   footerText: { ...typography.caption, color: colors.textSecondary },
-});
+}));

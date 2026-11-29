@@ -7,7 +7,7 @@ import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { goBack } from '@/navigation/goBack';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useActiveChild } from '@/features/children/children.store';
 import {
   cancelMyVisit,
@@ -229,7 +229,7 @@ export default function VideoVisitScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   content: { padding: spacing.xl, gap: spacing.sm, paddingBottom: spacing.xl },
 
   intro: { alignItems: 'center', gap: 6, paddingBottom: spacing.xs },
@@ -319,4 +319,4 @@ const styles = StyleSheet.create({
 
   error: { ...typography.small, color: colors.danger },
   notice: { ...typography.small, color: colors.skyBlueDeep },
-});
+}));

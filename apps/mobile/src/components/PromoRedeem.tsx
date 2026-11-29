@@ -4,7 +4,7 @@ import { AuthCard } from '@/components/AuthCard';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Icon } from '@/components/ui/Icon';
-import { colors, radius, spacing, typography } from '@/theme';
+import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useT } from '@/i18n';
 import { api } from '@/api/client';
 import { useEntitlements } from '@/features/entitlements/entitlements.store';
@@ -90,7 +90,7 @@ export function PromoRedeem() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   wrapper: { marginTop: spacing.xl },
   title: { ...typography.h3, color: colors.textPrimary, marginBottom: spacing.sm },
   success: {
@@ -109,4 +109,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.md,
   },
-});
+}));

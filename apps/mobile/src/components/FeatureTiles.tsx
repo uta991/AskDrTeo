@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon, type IconName } from '@/components/ui/Icon';
-import { colors, spacing, typography } from '@/theme';
+import { colors, spacing, typography, themedStyles } from '@/theme';
 
 export interface Tile {
   key: string;
@@ -51,7 +51,7 @@ export function FeatureTiles({ tiles }: { tiles: Tile[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themedStyles(() => StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -96,4 +96,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingHorizontal: 2,
   },
-});
+}));
