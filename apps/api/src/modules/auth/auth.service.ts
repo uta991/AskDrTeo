@@ -90,6 +90,8 @@ export interface PublicUser {
   avatarUrl: string | null;
   phoneVerified: boolean;
   emailVerified: boolean;
+  /** თანხმობა სიახლეებსა და მილოცვებზე (SMS) */
+  marketingConsent: boolean;
 }
 
 @Injectable()
@@ -155,6 +157,8 @@ export class AuthService {
         status: UserStatus.PENDING_VERIFICATION,
         acceptedTermsAt: new Date(),
         termsVersion: TERMS_VERSION,
+        // არჩევითია — ნაგულისხმევად თანხმობა არ არის
+        marketingConsentAt: dto.marketingConsent ? new Date() : null,
       },
     });
 
@@ -688,6 +692,7 @@ export class AuthService {
       avatarUrl: user.avatarUrl,
       phoneVerified: !!user.phoneVerifiedAt,
       emailVerified: !!user.emailVerifiedAt,
+      marketingConsent: !!user.marketingConsentAt,
     };
   }
 

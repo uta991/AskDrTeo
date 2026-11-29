@@ -59,6 +59,8 @@ export default function RegisterScreen() {
     confirmPassword: '',
   });
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  // არჩევითი — ნაგულისხმევად მოუნიშნავია
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -103,6 +105,7 @@ export default function RegisterScreen() {
         phone: `+995${digits.replace(/^995/, '')}`,
         password: form.password,
         acceptedTerms,
+        marketingConsent,
       });
 
       if (!verificationRequired) {
@@ -225,6 +228,20 @@ export default function RegisterScreen() {
               </Pressable>
             </View>
             {!!errors.terms && <Text style={styles.fieldError}>{errors.terms}</Text>}
+
+            <View style={styles.termsRow}>
+              <Checkbox
+                checked={marketingConsent}
+                onChange={setMarketingConsent}
+                accessibilityLabel={t('auth', 'marketingConsent')}
+              />
+              <Pressable
+                onPress={() => setMarketingConsent((v) => !v)}
+                style={styles.termsTextWrapper}
+              >
+                <Text style={styles.termsText}>{t('auth', 'marketingConsent')}</Text>
+              </Pressable>
+            </View>
 
             {!!(formError ?? social.error) && (
               <Text style={styles.formError}>{formError ?? social.error}</Text>

@@ -12,6 +12,8 @@ export interface User {
   avatarUrl: string | null;
   phoneVerified: boolean;
   emailVerified: boolean;
+  /** სიახლეები და მილოცვები SMS-ით */
+  marketingConsent?: boolean;
 }
 
 interface Tokens {
@@ -81,6 +83,7 @@ export interface RegisterInput {
   phone: string;
   password: string;
   acceptedTerms: boolean;
+  marketingConsent?: boolean;
 }
 
 export const useAuth = create<AuthState>((set) => {

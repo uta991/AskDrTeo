@@ -181,6 +181,7 @@ export async function register(_prev: RegisterState, formData: FormData): Promis
   const confirmPassword = String(formData.get('confirmPassword') ?? '');
   const code = String(formData.get('code') ?? '').replace(/\D/g, '');
   const acceptedTerms = formData.get('acceptedTerms') === 'on';
+  const marketingConsent = formData.get('marketingConsent') === 'on';
 
   const fieldErrors: Record<string, string> = {};
   if (!firstName) fieldErrors.firstName = 'შეიყვანეთ სახელი';
@@ -210,6 +211,7 @@ export async function register(_prev: RegisterState, formData: FormData): Promis
         password,
         code,
         acceptedTerms,
+        marketingConsent,
       }),
       cache: 'no-store',
     });

@@ -34,3 +34,13 @@ export async function changePassword(
     return { error: error instanceof Error ? error.message : 'პაროლი ვერ შეიცვალა' };
   }
 }
+
+/** სიახლეები და მილოცვები SMS-ით — ჩართვა/გამორთვა. */
+export async function setMarketingConsent(consent: boolean): Promise<{ error?: string }> {
+  try {
+    await apiMutate('/account/marketing-consent', 'PATCH', { consent });
+    return {};
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'ვერ შეინახა' };
+  }
+}
