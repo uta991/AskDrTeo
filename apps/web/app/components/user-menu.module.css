@@ -168,13 +168,10 @@
   }
 }
 
-.themeRow {
+
+/* თემის ღილაკი + მენიუ ერთ რიგში */
+.bar {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 6px;
-  padding: 8px 12px 4px;
-  border-top: 1px solid var(--border);
-  font-size: 13px;
-  color: var(--text-secondary);
+  align-items: center;
+  gap: 8px;
 }

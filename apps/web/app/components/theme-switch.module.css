@@ -1,26 +1,22 @@
-.switch {
-  display: flex;
-  gap: 3px;
-  padding: 3px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-muted);
-  border: 1px solid var(--border);
-}
-
-.option {
-  flex: 1;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
+.toggle {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
   cursor: pointer;
 }
 
-.active {
-  background: var(--primary);
-  color: var(--text-on-primary);
+.toggle:hover {
+  border-color: var(--primary);
+}
+
+.auto {
+  font-size: 16px;
+  font-weight: 800;
 }
