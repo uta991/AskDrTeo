@@ -191,11 +191,12 @@ export function HomeTab() {
                 hidden: !assistantOn,
               },
               {
-                key: 'chat',
-                icon: 'chat' as const,
+                // ჩატი ვიზიტის შემდეგ იხსნება — ფილაზე ონლაინ ვიზიტია
+                key: 'consultation',
+                icon: 'consultation' as const,
                 color: '#2F6FED',
-                label: 'ჩატი',
-                onPress: () => router.push('/chat'),
+                label: 'ონლაინ კონსულტაცია',
+                onPress: () => router.push('/video-visit'),
               },
               {
                 key: 'videos',

@@ -15,3 +15,13 @@ export async function toggleChecklistItem(
     return { error: error instanceof Error ? error.message : 'ვერ შევინახეთ' };
   }
 }
+
+/** ჩეკლისტის ყველა მონიშვნის მოხსნა. */
+export async function resetChecklist(slug: string): Promise<{ error?: string }> {
+  try {
+    await apiMutate(`/guides/${slug}/checklist`, 'DELETE');
+    return {};
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'ვერ გაუქმდა' };
+  }
+}

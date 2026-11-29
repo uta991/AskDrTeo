@@ -92,7 +92,8 @@ export default async function AccountPage() {
               { href: '/vaccinations', icon: 'syringe', color: '#E5484D', label: 'ვაქცინაცია' },
               // AI ასისტენტი დაპაუზებულია — მის ადგილას სიმპტომების ცნობარია
               { href: '/medications', icon: 'pill', color: '#E8A400', label: 'მედიკამენტი' },
-              { href: '/chat', icon: 'chat', color: '#2F6FED', label: 'ჩატი' },
+              // ჩატი ვიზიტის შემდეგ იხსნება — ფილაზე ონლაინ ვიზიტია
+              { href: '/video-visit', icon: 'consultation', color: '#2F6FED', label: 'ონლაინ კონსულტაცია' },
               { href: '/videos', icon: 'play', color: '#E8A400', label: 'ვიდეოთეკა' },
               { href: '/nutrition', icon: 'nutrition', color: '#57A63A', label: 'კვება' },
               { href: '/emergency', icon: 'sos', color: '#E5484D', label: 'SOS' },

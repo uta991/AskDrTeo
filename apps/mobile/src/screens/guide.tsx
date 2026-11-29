@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { LockedScreen } from '@/components/LockedScreen';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SkyBackground } from '@/components/SkyBackground';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -113,6 +113,23 @@ export default function GuideScreen({
     );
   };
 
+  /** ყველას გაუქმება — ახალი მოგზაურობისთვის თავიდან. */
+  const clearAll = () => {
+    if (!checked.size) return;
+    Alert.alert('ყველას გაუქმება', 'მოვხსნათ ყველა მონიშვნა?', [
+      { text: 'არა', style: 'cancel' },
+      {
+        text: 'მოხსნა',
+        style: 'destructive',
+        onPress: () => {
+          const before = checked;
+          setChecked(new Set());
+          void api(`/guides/${slug}/checklist`, { method: 'DELETE' }).catch(() => setChecked(before));
+        },
+      },
+    ]);
+  };
+
   if (loading) {
     return (
       <SkyBackground showDoves={false}>
@@ -159,6 +176,30 @@ export default function GuideScreen({
                 {checked.size} / {total}
               </Text>
             </View>
+
+            {/* რამდენი მონიშნულია და რა დარჩა — რომ არაფერი გამორჩეს */}
+            <View style={styles.status}>
+              <View style={styles.bar}>
+                <View
+                  style={[
+                    styles.barFill,
+                    { width: `${total ? (checked.size / total) * 100 : 0}%`, backgroundColor: tone },
+                  ]}
+                />
+              </View>
+              <Text style={styles.left}>
+                {total - checked.size === 0 ? 'ყველაფერი მზადაა ✓' : `დარჩა ${total - checked.size}`}
+              </Text>
+            </View>
+            <Pressable
+              onPress={clearAll}
+              disabled={!checked.size}
+              hitSlop={8}
+              style={[styles.reset, !checked.size && styles.resetDisabled]}
+              accessibilityRole="button"
+            >
+              <Text style={styles.resetText}>ყველას გაუქმება</Text>
+            </Pressable>
 
             {guide.checklist.map((group) => (
               <View key={group.key} style={styles.group}>
@@ -347,6 +388,27 @@ const styles = themedStyles(() => StyleSheet.create({
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { ...typography.bodyMedium, color: colors.textPrimary },
   progress: { ...typography.bodyMedium, fontWeight: '700' },
+  status: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.sm },
+  bar: {
+    flex: 1,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.border,
+    overflow: 'hidden',
+  },
+  barFill: { height: '100%', borderRadius: 4 },
+  left: { ...typography.small, color: colors.textSecondary },
+  reset: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.sm,
+    paddingVertical: 6,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+  },
+  resetDisabled: { opacity: 0.45 },
+  resetText: { ...typography.small, color: colors.textSecondary, fontWeight: '600' },
 
   group: { gap: 6, marginTop: spacing.xs },
   groupTitle: { ...typography.small, fontSize: 11, color: colors.textSecondary },

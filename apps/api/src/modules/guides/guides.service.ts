@@ -130,6 +130,31 @@ export class GuidesService {
     return { checked: next };
   }
 
+  /**
+   * ყველა მონიშვნის მოხსნა — ახალი მოგზაურობისთვის თავიდან დაწყება.
+   * მხოლოდ ამ გზამკვლევის პუნქტები იშლება; სხვა ჩეკლისტს არ ეხება.
+   */
+  async resetChecklist(slug: string, userId: string, role: UserRole) {
+    const guide = await this.prisma.guide.findFirst({ where: { slug, deletedAt: null } });
+    const checklist = (guide?.checklist as ChecklistGroup[] | null) ?? null;
+    if (!guide || !checklist) throw new NotFoundException('ამ გზამკვლევს ჩეკლისტი არ აქვს');
+
+    await this.assertAccess(guide, userId, role);
+
+    const child = await this.firstChild(userId);
+    if (!child) return { checked: [] as string[] };
+
+    const own = new Set(checklist.flatMap((group) => group.items.map((item) => item.key)));
+    const next = (await this.checkedKeys(child.id)).filter((key) => !own.has(key));
+
+    await this.prisma.travelChecklist.updateMany({
+      where: { childId: child.id },
+      data: { checked: next },
+    });
+
+    return { checked: [] as string[] };
+  }
+
   private async assertAccess(
     guide: { id: string; priceMinor: number | null },
     userId: string,

@@ -50,6 +50,12 @@ export class GuidesController {
   ) {
     return this.guides.toggle(slug, dto.itemKey, dto.done, user.id, user.role);
   }
+
+  @Delete(':slug/checklist')
+  @ApiOperation({ summary: 'ჩეკლისტის ყველა მონიშვნის მოხსნა' })
+  resetChecklist(@Param('slug') slug: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.guides.resetChecklist(slug, user.id, user.role);
+  }
 }
 
 /** გზამკვლევების მართვა — ტექსტი, ბარათები, ფასი, ჩეკლისტი. */

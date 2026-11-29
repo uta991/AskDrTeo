@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { toggleChecklistItem } from '../actions/guides';
+import { resetChecklist, toggleChecklistItem } from '../actions/guides';
 import styles from './guide.module.css';
 
 interface Group {
@@ -35,6 +35,26 @@ export function Checklist({
   const [, startTransition] = useTransition();
 
   const total = groups.reduce((sum, group) => sum + group.items.length, 0);
+  const left = total - checked.size;
+  const [resetting, startReset] = useTransition();
+
+  /** ყველას გაუქმება — ახალი მოგზაურობისთვის თავიდან. */
+  const clearAll = () => {
+    if (!checked.size) return;
+    if (!window.confirm('მოვხსნათ ყველა მონიშვნა?')) return;
+
+    const before = checked;
+    setChecked(new Set());
+    setError(null);
+
+    startReset(async () => {
+      const result = await resetChecklist(slug);
+      if (result.error) {
+        setError(result.error);
+        setChecked(before);
+      }
+    });
+  };
 
   const toggle = (key: string) => {
     const done = !checked.has(key);
@@ -71,6 +91,34 @@ export function Checklist({
         <span className={styles.progress} style={{ color: accent }}>
           {checked.size} / {total}
         </span>
+      </div>
+
+      {/* რამდენი მონიშნულია და რა დარჩა — რომ არაფერი გამორჩეს */}
+      <div className={styles.status}>
+        <div
+          className={styles.bar}
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={checked.size}
+          aria-label={`${total}-დან ${checked.size} მონიშნულია`}
+        >
+          <div
+            className={styles.barFill}
+            style={{ width: `${total ? (checked.size / total) * 100 : 0}%`, background: accent }}
+          />
+        </div>
+        <span className={styles.left}>
+          {left === 0 ? 'ყველაფერი მზადაა ✓' : `დარჩა ${left}`}
+        </span>
+        <button
+          type="button"
+          className={styles.reset}
+          onClick={clearAll}
+          disabled={!checked.size || resetting}
+        >
+          ყველას გაუქმება
+        </button>
       </div>
 
       {!!error && <p className={styles.error}>{error}</p>}
