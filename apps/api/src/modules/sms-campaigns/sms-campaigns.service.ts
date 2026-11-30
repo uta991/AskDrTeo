@@ -194,8 +194,9 @@ export class SmsCampaignsService {
 
         if (viaPhone && queue.length) await new Promise((r) => setTimeout(r, PHONE_DELAY_MS));
 
-        // ყოველ 20-ზე პროგრესი ბაზაში — ადმინი სიაში ხედავს
-        if ((sent + failed) % 20 === 0) {
+        // პროგრესი ბაზაში — ადმინი ისტორიაში ხედავს (ტელეფონით ყოველ
+        // შეტყობინებაზე, ისედაც ნელია; SMS Office-ით ყოველ 20-ზე)
+        if (viaPhone || (sent + failed) % 20 === 0) {
           await this.prisma.smsCampaign.update({ where: { id }, data: { sent, failed } }).catch(() => undefined);
         }
       }

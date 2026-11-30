@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { apiFetch, getSessionUser } from '@/lib/session';
 import { AdminNav } from '../AdminNav';
+import { AutoRefresh } from './AutoRefresh';
 import { Composer } from './Composer';
 import type { Campaign, ContactsPage } from './types';
 import adminStyles from '../admin.module.css';
@@ -150,6 +151,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
         )}
 
         <h3 className={styles.blockTitle}>გაგზავნების ისტორია</h3>
+        <AutoRefresh active={!!campaigns?.some((c) => c.status === 'SENDING')} />
         {!campaigns?.length ? (
           <p className={adminStyles.empty}>ჯერ არაფერი გაგზავნილა.</p>
         ) : (
