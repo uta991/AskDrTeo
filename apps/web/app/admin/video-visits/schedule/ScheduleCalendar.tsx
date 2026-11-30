@@ -86,7 +86,14 @@ export function ScheduleCalendar({ calendar, canEdit }: { calendar: Calendar; ca
                 {item.custom && <span className={styles.dot} title="ამ თარიღს საკუთარი წესი აქვს" />}
               </span>
               <span className={styles.cellInfo}>
-                {item.open ? `${item.booked} / ${item.capacity}` : 'დაკეტილი'}
+                {item.open ? (
+                  `${item.booked} / ${item.capacity}`
+                ) : (
+                  <>
+                    <span className={styles.longLabel}>დაკეტილი</span>
+                    <span className={styles.shortLabel}>✕</span>
+                  </>
+                )}
               </span>
               {item.open && item.from && (
                 <span className={styles.cellHours}>{item.from}–{item.to}</span>

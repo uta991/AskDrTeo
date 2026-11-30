@@ -109,6 +109,10 @@
   color: var(--text-secondary);
 }
 
+.shortLabel {
+  display: none;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -239,6 +243,14 @@
 
   .cellHours {
     display: none;
+  }
+
+  .longLabel {
+    display: none;
+  }
+
+  .shortLabel {
+    display: inline;
   }
 }
 
