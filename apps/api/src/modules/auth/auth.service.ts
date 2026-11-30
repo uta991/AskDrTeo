@@ -158,7 +158,8 @@ export class AuthService {
         acceptedTermsAt: new Date(),
         termsVersion: TERMS_VERSION,
         // არჩევითია — ნაგულისხმევად თანხმობა არ არის
-        marketingConsentAt: dto.marketingConsent ? new Date() : null,
+        // თანხმობა ნაგულისხმევად ჩართულია — გამორთვა პროფილიდან შეუძლია
+        marketingConsentAt: dto.marketingConsent === false ? null : new Date(),
       },
     });
 
@@ -499,6 +500,7 @@ export class AuthService {
           emailVerifiedAt: email && input.emailVerified ? new Date() : null,
           acceptedTermsAt: new Date(),
           termsVersion: TERMS_VERSION,
+          marketingConsentAt: new Date(),
         },
       }));
 

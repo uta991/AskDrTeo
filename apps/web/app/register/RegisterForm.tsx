@@ -186,7 +186,7 @@ export function RegisterForm() {
 
       {/* არჩევითი — ნაგულისხმევად მოუნიშნავია */}
       <label className={styles.terms}>
-        <input type="checkbox" name="marketingConsent" />
+        <input type="checkbox" name="marketingConsent" defaultChecked />
         <span>მსურს სიახლეებისა და მილოცვების მიღება SMS-ით</span>
       </label>
 

@@ -60,7 +60,7 @@ export default function RegisterScreen() {
   });
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   // არჩევითი — ნაგულისხმევად მოუნიშნავია
-  const [marketingConsent, setMarketingConsent] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(true);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);

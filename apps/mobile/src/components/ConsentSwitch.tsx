@@ -12,7 +12,7 @@ import { colors, spacing, typography, themedStyles } from '@/theme';
  */
 export function ConsentSwitch({ style }: { style?: ViewStyle }) {
   const t = useT();
-  const initial = useAuth((s) => s.user?.marketingConsent ?? false);
+  const initial = useAuth((s) => s.user?.marketingConsent ?? true);
   const [on, setOn] = useState(initial);
   const [busy, setBusy] = useState(false);
 

@@ -99,7 +99,7 @@ export default async function ProfilePage({
           {!isStaff && (
             <>
               <h2 className={styles.sectionTitle}>შეტყობინებები</h2>
-              <ConsentToggle initial={me?.marketingConsent ?? false} />
+              <ConsentToggle initial={me?.marketingConsent ?? true} />
             </>
           )}
         </section>
