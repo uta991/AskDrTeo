@@ -37,6 +37,11 @@ export interface AppConfig {
       url: string;
     };
     apiUrl?: string;
+    /** მასობრივი გაგზავნა — ყოველთვის SMS Office, კოდების არხისგან ცალკე */
+    bulk: {
+      apiKey?: string;
+      sender: string;
+    };
   };
   google: {
     clientIds: string[];
@@ -137,6 +142,10 @@ export default (): AppConfig => ({
       url: process.env.SMS_GATE_URL ?? 'https://api.sms-gate.app/3rdparty/v1/messages',
     },
     apiUrl: process.env.SMS_API_URL,
+    bulk: {
+      apiKey: process.env.SMSOFFICE_API_KEY,
+      sender: process.env.SMSOFFICE_SENDER ?? 'AskDrTeo',
+    },
   },
   google: {
     clientIds: csv(process.env.GOOGLE_CLIENT_IDS),

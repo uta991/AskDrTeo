@@ -35,6 +35,7 @@ export function AdminNav({
     | 'promo'
     | 'medications'
     | 'guides'
+    | 'contacts'
     | 'staff'
     | 'profile';
 }) {
@@ -91,6 +92,16 @@ export function AdminNav({
             className={active === 'guides' ? styles.tabActive : styles.tab}
           >
             გზამკვლევები
+          </Link>
+        )}
+
+        {/* მშობლების ნომრები და მასობრივი SMS — მხოლოდ ადმინს */}
+        {(user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && (
+          <Link
+            href="/admin/contacts"
+            className={active === 'contacts' ? styles.tabActive : styles.tab}
+          >
+            კონტაქტები
           </Link>
         )}
       </nav>

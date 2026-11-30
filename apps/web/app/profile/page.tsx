@@ -14,6 +14,7 @@ import { UserSearch } from '../admin/users/UserSearch';
 import { PromoRedeem } from '../account/PromoRedeem';
 import { Conclusions, type Conclusion } from './Conclusions';
 import { PasswordForm } from './PasswordForm';
+import { ConsentToggle } from './ConsentToggle';
 import styles from './profile.module.css';
 
 export const metadata = { title: 'პროფილი — AskDrTeo' };
@@ -48,7 +49,7 @@ export default async function ProfilePage({
   const params = new URLSearchParams({ role: 'PARENT', perPage: '50' });
   if (q.trim()) params.set('search', q.trim());
 
-  const [parents, staff, plans, promos, medications, conclusions] = await Promise.all([
+  const [parents, staff, plans, promos, medications, conclusions, me] = await Promise.all([
     isStaff ? apiFetch<{ items: AdminUser[]; total: number }>(`/admin/users?${params}`) : null,
     isSuperAdmin
       ? apiFetch<{ items: AdminUser[] }>(
@@ -60,6 +61,7 @@ export default async function ProfilePage({
     canManageContent ? apiFetch<Medication[]>('/admin/medications') : null,
     // დასკვნები მშობლისაა — პერსონალი მათ მომხმარებლის ბარათში ხედავს
     isStaff ? null : apiFetch<Conclusion[]>('/video-visits/conclusions'),
+    isStaff ? null : apiFetch<{ marketingConsent: boolean }>('/auth/me'),
   ]);
 
   return (
@@ -92,6 +94,14 @@ export default async function ProfilePage({
 
           <h2 className={styles.sectionTitle}>პაროლის შეცვლა</h2>
           <PasswordForm />
+
+          {/* მშობელს — SMS-ით სიახლეები; პერსონალს ეს არ ეხება */}
+          {!isStaff && (
+            <>
+              <h2 className={styles.sectionTitle}>შეტყობინებები</h2>
+              <ConsentToggle initial={me?.marketingConsent ?? false} />
+            </>
+          )}
         </section>
 
         {/* ── მშობელი ─────────────────────────────────────────── */}

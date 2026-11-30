@@ -35,6 +35,10 @@ export class RegisterDto {
   @IsBoolean()
   acceptedTerms!: boolean;
 
+  /** სიახლეები და მილოცვები SMS-ით — არჩევითი */
+  @IsOptional() @IsBoolean()
+  marketingConsent?: boolean;
+
   /**
    * SMS-ით მიღებული კოდი.
    *

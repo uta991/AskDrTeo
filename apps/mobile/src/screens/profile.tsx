@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { LanguageSwitch } from '@/components/ui/LanguageSwitch';
 import { ThemeSwitch } from '@/components/ui/ThemeSwitch';
+import { ConsentSwitch } from '@/components/ConsentSwitch';
 import { PlanPicker } from '@/components/PlanPicker';
 import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { useT } from '@/i18n';
@@ -128,6 +129,14 @@ export function ProfileTab() {
 
           <Text style={styles.label}>{t('profile', 'theme')}</Text>
           <ThemeSwitch style={styles.switch} />
+
+          {/* SMS-ის ბოლოს „გამორთვა: პროფილი" წერია — აქ ითიშება */}
+          {!isStaff && (
+            <>
+              <Text style={styles.label}>{t('profile', 'notifications')}</Text>
+              <ConsentSwitch style={styles.switch} />
+            </>
+          )}
 
           <Button
             title={t('profile', 'logout')}

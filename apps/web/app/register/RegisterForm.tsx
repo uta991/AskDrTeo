@@ -184,6 +184,12 @@ export function RegisterForm() {
       </label>
       {!!errors.acceptedTerms && <span className={styles.fieldError}>{errors.acceptedTerms}</span>}
 
+      {/* არჩევითი — ნაგულისხმევად მოუნიშნავია */}
+      <label className={styles.terms}>
+        <input type="checkbox" name="marketingConsent" />
+        <span>მსურს სიახლეებისა და მილოცვების მიღება SMS-ით</span>
+      </label>
+
       {!!state.error && <p className={styles.error}>{state.error}</p>}
 
       <SubmitButton />

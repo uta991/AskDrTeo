@@ -91,6 +91,7 @@ model User {
   devices            Device[]
   notifications      Notification[]
   smsMessages        SmsMessage[]
+  smsCampaigns       SmsCampaign[] @relation("SmsCampaignAuthor")
   auditLogs          AuditLog[]                     @relation("AuditActor")
   newsPosts          NewsPost[]                     @relation("NewsAuthor")
   promoCodes         PromoCode[]                    @relation("PromoAuthor")
@@ -1184,6 +1185,35 @@ model SmsMessage {
   @@index([phone, createdAt])
   @@index([status])
   @@map("sms_messages")
+}
+
+enum SmsCampaignStatus {
+  SENDING
+  DONE
+  FAILED
+}
+
+/// მასობრივი SMS (მილოცვა, სიახლე) — მხოლოდ თანხმობის მქონე მშობლებს.
+/// თითო ადრესატის ჩანაწერი sms_messages-შია, templateKey = "campaign:<id>".
+model SmsCampaign {
+  id    String @id @default(uuid())
+  body  String
+  /// ვის გაეგზავნა — ფილტრი, როგორც ადმინმა აირჩია
+  audience Json
+
+  status SmsCampaignStatus @default(SENDING)
+  total  Int               @default(0)
+  sent   Int               @default(0)
+  failed Int               @default(0)
+
+  createdById String?
+  createdBy   User?   @relation("SmsCampaignAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+
+  createdAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([createdAt])
+  @@map("sms_campaigns")
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

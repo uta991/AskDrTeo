@@ -37,6 +37,7 @@ import { PaymentsModule } from './modules/payments/payments.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { PlansModule } from './modules/plans/plans.module';
 import { SmsModule } from './modules/sms/sms.module';
+import { SmsCampaignsModule } from './modules/sms-campaigns/sms-campaigns.module';
 
 @Module({
   imports: [
@@ -73,6 +74,7 @@ import { SmsModule } from './modules/sms/sms.module';
     PromoModule,
     StatsModule,
     SmsModule,
+    SmsCampaignsModule,
   ],
   providers: [
     // რიგი მნიშვნელოვანია: rate-limit → ავთენტიფიკაცია → როლი → პაკეტის ფუნქცია.

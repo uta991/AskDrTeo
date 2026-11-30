@@ -8,6 +8,11 @@ export interface SendSmsInput {
   body: string;
   userId?: string;
   templateKey?: string;
+  /**
+   * `bulk` — მასობრივი გაგზავნა (მილოცვა, სიახლე) SMS Office-ით.
+   * შესვლის კოდების არხს (ტელეფონი) არ ტვირთავს.
+   */
+  channel?: 'otp' | 'bulk';
 }
 
 const SEND_TIMEOUT_MS = 10_000;
@@ -41,13 +46,16 @@ export class SmsService {
         phone: input.phone,
         body: input.body,
         templateKey: input.templateKey,
-        provider: this.config.get<string>('sms.provider'),
+        provider: input.channel === 'bulk' ? 'smsoffice' : this.config.get<string>('sms.provider'),
         status: SmsStatus.QUEUED,
       },
     });
 
     try {
-      const result = await this.dispatch(input.phone, input.body);
+      const result =
+        input.channel === 'bulk'
+          ? await this.sendViaSmsOffice(input.phone, input.body, this.bulkCredentials())
+          : await this.dispatch(input.phone, input.body);
       await this.prisma.smsMessage.update({
         where: { id: record.id },
         data: {
@@ -95,9 +103,24 @@ export class SmsService {
    * `ErrorCode` — HTTP სტატუსი ორივე შემთხვევაში 200-ია, ამიტომ მარტო
    * მას ვერ დავეყრდნობით.
    */
-  private async sendViaSmsOffice(phone: string, body: string): Promise<SmsProviderResult> {
-    const key = this.requireCredential('sms.apiKey', 'SMS_API_KEY');
-    const sender = this.config.get<string>('sms.senderName');
+  /** მასობრივი არხი გამართულია თუ არა — ადმინის გვერდი ამით აფრთხილებს. */
+  get bulkConfigured(): boolean {
+    return !!this.config.get<string>('sms.bulk.apiKey');
+  }
+
+  private bulkCredentials(): { key: string; sender: string } {
+    const key = this.config.get<string>('sms.bulk.apiKey');
+    if (!key) throw new Error('SMSOFFICE_API_KEY არ არის მითითებული');
+    return { key, sender: this.config.get<string>('sms.bulk.sender') ?? 'AskDrTeo' };
+  }
+
+  private async sendViaSmsOffice(
+    phone: string,
+    body: string,
+    credentials?: { key: string; sender: string },
+  ): Promise<SmsProviderResult> {
+    const key = credentials?.key ?? this.requireCredential('sms.apiKey', 'SMS_API_KEY');
+    const sender = credentials?.sender ?? this.config.get<string>('sms.senderName');
     const baseUrl = this.config.get<string>('sms.apiUrl') || 'https://smsoffice.ge/api/v2/send/';
 
     const url = new URL(baseUrl);

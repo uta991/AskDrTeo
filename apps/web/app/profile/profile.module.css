@@ -283,3 +283,25 @@
 .pdfLink:hover {
   background: var(--surface-muted);
 }
+
+.consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 15px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.consent input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--primary);
+}
+
+.consentError {
+  margin: 6px 0 0;
+  color: var(--danger);
+  font-size: 14px;
+}
