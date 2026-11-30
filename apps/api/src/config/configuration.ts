@@ -68,6 +68,11 @@ export interface AppConfig {
     unlimitedEmails: string[];
   };
   payments: {
+    /** საქართველოს ბანკი — Client ID და Secret Key ბანკიდან */
+    bog: {
+      clientId?: string;
+      secretKey?: string;
+    };
     tbc: {
       /** merchant dashboard-იდან */
       clientId?: string;
@@ -162,6 +167,10 @@ export default (): AppConfig => ({
     unlimitedEmails: csv(process.env.AI_UNLIMITED_EMAILS).map((email) => email.toLowerCase()),
   },
   payments: {
+    bog: {
+      clientId: process.env.BOG_PAY_CLIENT_ID?.trim() || undefined,
+      secretKey: process.env.BOG_PAY_SECRET_KEY?.trim() || undefined,
+    },
     tbc: {
       clientId: process.env.TBC_CLIENT_ID,
       clientSecret: process.env.TBC_CLIENT_SECRET,

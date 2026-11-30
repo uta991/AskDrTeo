@@ -29,6 +29,7 @@ export class PaymentsController {
     return this.payments.history(userId);
   }
 
+  /** მისამართში `tbc` ისტორიულია — გადახდა ჩართულ ბანკზე მიდის (BOG ან TBC) */
   @Post('tbc/create')
   @ApiOperation({ summary: 'გადახდის დაწყება — აბრუნებს ბანკის გვერდის მისამართს' })
   create(@Body() dto: CreatePaymentDto, @CurrentUser('id') userId: string) {
@@ -53,5 +54,21 @@ export class PaymentsController {
   ) {
     const payId = body?.PaymentId ?? body?.paymentId ?? body?.payId ?? queryPayId;
     return this.payments.handleCallback(payId);
+  }
+
+  /**
+   * საქართველოს ბანკის შეტყობინება. აქაც მხოლოდ შემოწმებას იწვევს —
+   * გადახდას ბანკის `/receipt` პასუხი ადასტურებს, არა ეს მოთხოვნა.
+   */
+  @Post('bog/callback')
+  @Public()
+  bogCallback(
+    @Body()
+    body:
+      | { body?: { order_id?: string; external_order_id?: string }; order_id?: string }
+      | undefined,
+  ) {
+    const orderId = body?.body?.order_id ?? body?.order_id ?? body?.body?.external_order_id;
+    return this.payments.handleCallback(orderId);
   }
 }

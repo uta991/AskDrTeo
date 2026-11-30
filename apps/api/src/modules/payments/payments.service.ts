@@ -24,6 +24,7 @@ import {
 import { SmsService } from '../sms/sms.service';
 import { VaccinationsService } from '../vaccinations/vaccinations.service';
 import { CreatePaymentDto } from './dto/payment.dto';
+import { BogClient } from './bog.client';
 import { TbcClient } from './tbc.client';
 
 /**
@@ -67,6 +68,7 @@ export class PaymentsService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly tbc: TbcClient,
+    private readonly bog: BogClient,
     private readonly entitlements: EntitlementsService,
     private readonly notifications: NotificationsService,
     private readonly packs: PacksService,
@@ -77,8 +79,29 @@ export class PaymentsService {
   ) {}
 
   /** ვიტრინას სჭირდება: გასაღებების გარეშე ღილაკს არ ვაჩვენებთ. */
-  config$(): { enabled: boolean; provider: 'TBC' } {
-    return { enabled: this.tbc.enabled, provider: 'TBC' };
+  config$(): { enabled: boolean; provider: 'BOG' | 'TBC' | null } {
+    const provider = this.activeProvider;
+    return { enabled: provider !== null, provider };
+  }
+
+  /**
+   * რომელი ბანკით ვიწყებთ ახალ გადახდას. BOG უპირატესია — მისი
+   * გასაღებების ჩაწერისთანავე ყველა ახალი გადახდა მასზე გადადის.
+   * უკვე დაწყებულ გადახდას ყოველთვის თავისი ბანკი ამოწმებს.
+   */
+  private get activeProvider(): 'BOG' | 'TBC' | null {
+    if (this.bog.enabled) return 'BOG';
+    if (this.tbc.enabled) return 'TBC';
+    return null;
+  }
+
+  private clientFor(provider: PaymentProvider): BogClient | TbcClient {
+    return provider === PaymentProvider.BOG ? this.bog : this.tbc;
+  }
+
+  /** ახალი გადახდის ჩანაწერის provider — ბანკი, რომელიც ახლა ჩართულია. */
+  private get newProvider(): PaymentProvider {
+    return this.activeProvider === 'BOG' ? PaymentProvider.BOG : PaymentProvider.TBC;
   }
 
   // ─── გადახდის დაწყება ────────────────────────────────────────────────
@@ -108,7 +131,7 @@ export class PaymentsService {
     const payment = await this.prisma.payment.create({
       data: {
         userId,
-        provider: PaymentProvider.TBC,
+        provider: this.newProvider,
         status: PaymentStatus.PENDING,
         currency: price.currency,
         amountMinor: price.amountMinor,
@@ -142,7 +165,7 @@ export class PaymentsService {
     const payment = await this.prisma.payment.create({
       data: {
         userId,
-        provider: PaymentProvider.TBC,
+        provider: this.newProvider,
         status: PaymentStatus.PENDING,
         currency: offer.currency,
         amountMinor: offer.amountMinor,
@@ -178,7 +201,7 @@ export class PaymentsService {
     const payment = await this.prisma.payment.create({
       data: {
         userId,
-        provider: PaymentProvider.TBC,
+        provider: this.newProvider,
         status: PaymentStatus.PENDING,
         currency: VISIT_CURRENCY,
         amountMinor,
@@ -204,13 +227,17 @@ export class PaymentsService {
     description: string,
   ): Promise<{ orderId: string; payId: string; url: string }> {
     try {
-      const created = await this.tbc.createPayment({
+      const payment = await this.prisma.payment.findUniqueOrThrow({
+        where: { id: paymentId },
+        select: { provider: true },
+      });
+      const created = await this.clientFor(payment.provider).createPayment({
         amountMinor,
         currency,
         merchantPaymentId: paymentId,
         description,
         returnUrl: this.returnUrlFor(paymentId),
-        callbackUrl: this.callbackUrl,
+        callbackUrl: this.callbackUrlFor(payment.provider),
       });
 
       if (!created.checkoutUrl) {
@@ -272,7 +299,7 @@ export class PaymentsService {
       return this.view(PaymentStatus.PENDING, payment, planName, null);
     }
 
-    const remote = await this.tbc.getPayment(payment.providerPaymentId);
+    const remote = await this.clientFor(payment.provider).getPayment(payment.providerPaymentId);
     const status = remote.status?.toLowerCase() ?? '';
 
     if (SUCCESS_STATUSES.has(status)) {
@@ -354,13 +381,17 @@ export class PaymentsService {
    */
   @Cron(CronExpression.EVERY_5_MINUTES)
   async sweepPending(): Promise<void> {
-    if (!this.tbc.enabled) return;
+    const providers = [
+      ...(this.tbc.enabled ? [PaymentProvider.TBC] : []),
+      ...(this.bog.enabled ? [PaymentProvider.BOG] : []),
+    ];
+    if (!providers.length) return;
 
     const since = new Date(Date.now() - PENDING_TTL_HOURS * 60 * 60 * 1000);
 
     const stale = await this.prisma.payment.findMany({
       where: {
-        provider: PaymentProvider.TBC,
+        provider: { in: providers },
         status: PaymentStatus.PENDING,
         providerPaymentId: { not: null },
         createdAt: { gte: since },
@@ -378,7 +409,7 @@ export class PaymentsService {
     // ბანკამდე რომ ვერ მივიდა — რიგში სამუდამოდ არ უნდა დარჩეს
     await this.prisma.payment.updateMany({
       where: {
-        provider: PaymentProvider.TBC,
+        provider: { in: providers },
         status: PaymentStatus.PENDING,
         createdAt: { lt: since },
       },
@@ -614,10 +645,11 @@ export class PaymentsService {
    * ბანკი callback-ს მხოლოდ საჯარო https მისამართზე გამოგზავნის —
    * ლოკალურად მისი გაგზავნა უაზროა და ბანკის მხრიდან შეცდომას იწვევს.
    */
-  private get callbackUrl(): string | undefined {
+  private callbackUrlFor(provider: PaymentProvider): string | undefined {
     const base = this.config.get<string>('publicUrl') ?? '';
     const prefix = this.config.get<string>('apiPrefix') ?? 'api/v1';
-    const url = `${base.replace(/\/$/, '')}/${prefix}/payments/tbc/callback`;
+    const bank = provider === PaymentProvider.BOG ? 'bog' : 'tbc';
+    const url = `${base.replace(/\/$/, '')}/${prefix}/payments/${bank}/callback`;
 
     return url.startsWith('https://') ? url : undefined;
   }
