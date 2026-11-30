@@ -80,6 +80,7 @@ export class OtpService {
     const delivered = await this.sms.send({
       phone: destination,
       body: MESSAGES[purpose](code),
+      secret: code,
       userId,
       templateKey: `otp_${purpose.toLowerCase()}`,
     });

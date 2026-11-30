@@ -220,7 +220,7 @@ export class AuthService {
     } else if (!this.config.get<boolean>('auth.allowUnverifiedSignup')) {
       // პროდაქშენში ჩუმად შემოშვება დაუშვებელია: თუ SMS არ მუშაობს,
       // რეგისტრაცია უნდა გაჩერდეს და არა დადასტურება გამოტოვდეს.
-      this.logger.error(`SMS არხი არ მუშაობს — ${phone} რეგისტრაცია შეჩერდა`);
+      this.logger.error(`SMS არხი არ მუშაობს — ${this.maskPhone(phone)} რეგისტრაცია შეჩერდა`);
       throw new ServiceUnavailableException(
         'დადასტურების კოდის გაგზავნა ვერ ხერხდება. სცადეთ მოგვიანებით',
       );

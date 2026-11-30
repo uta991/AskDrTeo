@@ -13,6 +13,16 @@ export interface SendSmsInput {
    * არსებობისას მისით, მანამდე — იმავე არხით, რითაც კოდები (Android ტელეფონი).
    */
   channel?: 'otp' | 'bulk';
+  /**
+   * საიდუმლო ნაწილი (შესვლის კოდი). ჟურნალში ტექსტი ამის გარეშე იწერება —
+   * კოდი ბაზაში მხოლოდ ჰეშად ინახება და აქაც ღიად არ უნდა დარჩეს.
+   */
+  secret?: string;
+}
+
+/** ნომერი ლოგისთვის — მხოლოდ ბოლო 3 ციფრი. სერვერის ლოგებში ნომრები არ გვჭირდება. */
+export function maskPhone(phone: string): string {
+  return phone.length > 3 ? `•••${phone.slice(-3)}` : '•••';
 }
 
 const SEND_TIMEOUT_MS = 10_000;
@@ -44,7 +54,7 @@ export class SmsService {
       data: {
         userId: input.userId,
         phone: input.phone,
-        body: input.body,
+        body: input.secret ? input.body.split(input.secret).join('••••••') : input.body,
         templateKey: input.templateKey,
         provider: input.channel === 'bulk' && this.hasSmsOfficeKey ? 'smsoffice' : this.config.get<string>('sms.provider'),
         status: SmsStatus.QUEUED,
@@ -68,7 +78,7 @@ export class SmsService {
       return true;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      this.logger.error(`SMS ვერ გაიგზავნა ${input.phone}: ${message}`);
+      this.logger.error(`SMS ვერ გაიგზავნა ${maskPhone(input.phone)}: ${message}`);
       await this.prisma.smsMessage.update({
         where: { id: record.id },
         data: { status: SmsStatus.FAILED, error: message },
@@ -82,7 +92,7 @@ export class SmsService {
 
     switch (provider) {
       case 'console':
-        this.logger.warn(`[SMS → ${phone}] ${body}`);
+        this.logger.warn(`[SMS → ${maskPhone(phone)}] ${body}`);
         return {};
       case 'smsoffice':
         return this.sendViaSmsOffice(phone, body);
@@ -207,7 +217,7 @@ export class SmsService {
     // ტელეფონი უკვე E.164-შია შენახული; შემოწმება იმისთვისაა, რომ
     // არასწორი ჩანაწერი gateway-მდე არ მივიდეს.
     if (!/^\+995\d{9}$/.test(phone)) {
-      throw new Error(`ნომრის ფორმატი არასწორია: ${phone}`);
+      throw new Error(`ნომრის ფორმატი არასწორია: ${maskPhone(phone)}`);
     }
 
     const payload: Record<string, unknown> = {
@@ -237,7 +247,7 @@ export class SmsService {
     }
 
     const result = JSON.parse(text) as { id?: string; state?: string };
-    this.logger.log(`SMS Gateway: ${phone} → ${result.state ?? 'queued'} (${result.id})`);
+    this.logger.log(`SMS Gateway: ${maskPhone(phone)} → ${result.state ?? 'queued'} (${result.id})`);
 
     return { providerRef: result.id };
   }
