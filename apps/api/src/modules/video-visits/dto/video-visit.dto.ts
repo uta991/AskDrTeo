@@ -1,6 +1,10 @@
 import { Type } from 'class-transformer';
 import {
+  IsArray,
+  IsBoolean,
+  Matches,
   IsDateString,
+  IsObject,
   IsInt,
   IsNumber,
   IsOptional,
@@ -97,4 +101,34 @@ export class NewMedicationDto {
 
   @IsOptional() @IsString() @MaxLength(300)
   note?: string;
+}
+
+/**
+ * განრიგი. შიგთავსს (დღეები, საათები, რაოდენობა) დეტალურად
+ * `VisitScheduleService.validate` ამოწმებს — აქ მხოლოდ ფორმაა.
+ */
+export class VisitScheduleDto {
+  @IsObject()
+  weekdays!: Record<string, unknown>;
+
+  @IsArray()
+  exceptions!: unknown[];
+}
+
+/** ერთი თარიღის წესი კალენდრიდან. */
+export class VisitDayDto {
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'თარიღი არასწორია' })
+  date!: string;
+
+  @IsBoolean()
+  open!: boolean;
+
+  @Type(() => Number) @IsInt() @Min(0) @Max(50)
+  capacity!: number;
+
+  @IsOptional() @IsString()
+  from?: string | null;
+
+  @IsOptional() @IsString()
+  to?: string | null;
 }

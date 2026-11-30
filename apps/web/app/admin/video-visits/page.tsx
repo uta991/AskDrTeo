@@ -55,6 +55,10 @@ export default async function AdminVideoVisitsPage({
           </Link>
         </div>
 
+        <p className={styles.hint}>
+          <Link href="/admin/video-visits/schedule">📅 განრიგი — დღეები და ჯავშნების რაოდენობა</Link>
+        </p>
+
         {waiting.length > 0 && (
           <p className={styles.hint}>
             {waiting.length} ჯავშანს საათი ჯერ არ აქვს დანიშნული — დანიშვნისთანავე

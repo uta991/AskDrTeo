@@ -24,11 +24,11 @@ const PLAN_INCLUDE = {
 } satisfies Prisma.PlanInclude;
 
 /**
- * პაკეტის ფასი ყველგან დოლარშია ($10 / $55) — საქართველოშიც.
- * ლარის ფასები ბაზაში რჩება (ბანკით გადახდისთვის), მაგრამ ვიტრინაში
- * არ ჩანს. ვიზიტის ფასი კი ქვეყნის მიხედვითაა — იხ. video-visits.config.
+ * პაკეტის ფასი ყველგან ლარშია (28 ₾ / 118 ₾) — საზღვარგარეთაც.
+ * ბანკი ლარს ჩამოჭრის, ამიტომ ვიტრინაც ზუსტად ამას აჩვენებს.
+ * ვიზიტის ფასი კი ქვეყნის მიხედვითაა — იხ. video-visits.config.
  */
-const PLAN_CURRENCY: Currency = 'USD';
+export const PLAN_CURRENCY: Currency = 'GEL';
 
 /** მხოლოდ ერთი ვალუტის ფასები; თუ პაკეტს მასში ფასი არ აქვს — ლარი. */
 function pricesIn<T extends { currency: string }>(prices: T[], currency: Currency): T[] {

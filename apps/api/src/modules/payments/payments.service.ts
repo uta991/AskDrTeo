@@ -15,6 +15,7 @@ import { AuditService } from '../audit/audit.service';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PacksService } from '../packs/packs.service';
+import { PLAN_CURRENCY } from '../plans/plans.service';
 import { findPack } from '../packs/packs.catalog';
 import { VideoVisitsService } from '../video-visits/video-visits.service';
 import {
@@ -123,7 +124,10 @@ export class PaymentsService {
     if (!plan) throw new NotFoundException('პაკეტი ვერ მოიძებნა');
     if (plan.isFree) throw new BadRequestException('უფასო პაკეტს გადახდა არ სჭირდება');
 
-    const price = plan.prices.find((item) => item.interval === interval);
+    // ბაზაში ძველი დოლარის ფასიც დევს — ვიხდით იმ ვალუტაში, რაც ვიტრინაზე ჩანს
+    const price = plan.prices.find(
+      (item) => item.interval === interval && item.currency === PLAN_CURRENCY,
+    );
     if (!price) throw new BadRequestException('ამ პაკეტს ასეთი ფასი არ აქვს');
 
     // თანხას აქ ვამაგრებთ და აღარ ვცვლით — დაბრუნებისას სწორედ ამას

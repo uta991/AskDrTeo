@@ -1,12 +1,14 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   Param,
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   StreamableFile,
   ForbiddenException,
@@ -27,7 +29,14 @@ import {
   NewMedicationDto,
   RequestVideoVisitDto,
   ScheduleVideoVisitDto,
+  VisitDayDto,
+  VisitScheduleDto,
 } from './dto/video-visit.dto';
+import {
+  VisitScheduleService,
+  type DateException,
+  type VisitSchedule,
+} from './visit-schedule.service';
 import { DiagnosesService } from './diagnoses.service';
 import { VideoVisitsService } from './video-visits.service';
 import {
@@ -195,6 +204,7 @@ export class AdminVideoVisitsController {
     private readonly visits: VideoVisitsService,
     private readonly chat: ChatService,
     private readonly diagnoses: DiagnosesService,
+    private readonly scheduleRules: VisitScheduleService,
   ) {}
 
   /**
@@ -244,6 +254,42 @@ export class AdminVideoVisitsController {
   @ApiOperation({ summary: 'დღის რიგი' })
   queue(@Query('date') date?: string) {
     return this.visits.queue(date);
+  }
+
+  /** განრიგი: რომელ დღეებში, რამდენი ჯავშანი და რა საათებში. */
+  @Get('schedule-settings')
+  @RequirePermission('video_visit.schedule')
+  @ApiOperation({ summary: 'ვიდეო ვიზიტების განრიგი' })
+  getScheduleSettings() {
+    return this.scheduleRules.get();
+  }
+
+  @Put('schedule-settings')
+  @RequirePermission('admin.manage')
+  @ApiOperation({ summary: 'განრიგის შეცვლა — მხოლოდ ადმინი' })
+  saveScheduleSettings(@Body() dto: VisitScheduleDto) {
+    return this.scheduleRules.save(dto as unknown as VisitSchedule);
+  }
+
+  @Get('schedule-calendar')
+  @RequirePermission('video_visit.schedule')
+  @ApiOperation({ summary: 'თვის კალენდარი — წესები და დაჯავშნილი ადგილები' })
+  scheduleCalendar(@Query('month') month?: string) {
+    return this.visits.calendar(month);
+  }
+
+  @Put('schedule-settings/day')
+  @RequirePermission('admin.manage')
+  @ApiOperation({ summary: 'ერთი დღის წესი კალენდრიდან' })
+  saveScheduleDay(@Body() dto: VisitDayDto) {
+    return this.scheduleRules.setDay(dto as unknown as DateException);
+  }
+
+  @Delete('schedule-settings/day/:date')
+  @RequirePermission('admin.manage')
+  @ApiOperation({ summary: 'დღე კვირის დღის ჩვეულ წესს უბრუნდება' })
+  clearScheduleDay(@Param('date') date: string) {
+    return this.scheduleRules.clearDay(date);
   }
 
   @Patch(':id/schedule')

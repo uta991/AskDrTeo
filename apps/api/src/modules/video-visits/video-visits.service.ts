@@ -39,6 +39,7 @@ import {
   ConclusionDto,
   ScheduleVideoVisitDto,
 } from './dto/video-visit.dto';
+import { VisitScheduleService } from './visit-schedule.service';
 
 /**
  * რამდენი წამი ჩაითვლება მხარე „ოთახში მყოფად" ბოლო ნიშნიდან.
@@ -66,6 +67,7 @@ export class VideoVisitsService {
     private readonly agora: AgoraService,
     private readonly pdf: ConclusionPdfService,
     private readonly diagnoses: DiagnosesService,
+    private readonly scheduleRules: VisitScheduleService,
   ) {}
 
   // ─── მშობელი ─────────────────────────────────────────────────────
@@ -91,18 +93,66 @@ export class VideoVisitsService {
     });
 
     const taken = new Map(rows.map((row) => [tbilisiDayKey(row.requestedDate), row._count._all]));
+    const schedule = await this.scheduleRules.get();
 
     return Array.from({ length: BOOKING_HORIZON_DAYS }, (_, index) => {
       const date = addDays(from, index);
       const used = taken.get(tbilisiDayKey(date)) ?? 0;
+      const rule = this.scheduleRules.ruleFor(schedule, date);
+      const capacity = this.scheduleRules.capacityOf(rule);
 
       return {
         date: tbilisiDayKey(date),
-        capacity: DAILY_CAPACITY,
+        capacity,
         used,
-        free: Math.max(0, DAILY_CAPACITY - used),
+        free: Math.max(0, capacity - used),
+        /** ამ დღეს ვიზიტი საერთოდ არ ტარდება (ადმინის განრიგით) */
+        closed: !rule.open,
+        /** საათები თბილისის დროით — მშობელს უჩანს */
+        from: rule.open ? rule.from : null,
+        to: rule.open ? rule.to : null,
       };
     });
+  }
+
+  /**
+   * ადმინის თვის კალენდარი: თითო დღეზე წესი (ღია/დაკეტილი, ტევადობა,
+   * საათები) და უკვე დაჯავშნილი ადგილები.
+   */
+  async calendar(month?: string) {
+    const key = /^\d{4}-\d{2}$/.test(month ?? '') ? month! : tbilisiDayKey(new Date()).slice(0, 7);
+    const [y, m] = key.split('-').map(Number);
+    const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const first = new Date(`${key}-01T00:00:00+04:00`);
+    const end = addDays(first, daysInMonth);
+
+    const [rows, schedule] = await Promise.all([
+      this.prisma.videoVisit.groupBy({
+        by: ['requestedDate'],
+        where: { deletedAt: null, status: { in: LIVE_STATUSES }, requestedDate: { gte: first, lt: end } },
+        _count: { _all: true },
+      }),
+      this.scheduleRules.get(),
+    ]);
+    const taken = new Map(rows.map((row) => [tbilisiDayKey(row.requestedDate), row._count._all]));
+
+    return {
+      month: key,
+      weekdays: schedule.weekdays,
+      days: Array.from({ length: daysInMonth }, (_, index) => {
+        const date = addDays(first, index);
+        const rule = this.scheduleRules.ruleFor(schedule, date);
+        return {
+          date: tbilisiDayKey(date),
+          open: rule.open,
+          capacity: rule.capacity,
+          from: rule.from,
+          to: rule.to,
+          custom: this.scheduleRules.isCustom(schedule, date),
+          booked: taken.get(tbilisiDayKey(date)) ?? 0,
+        };
+      }),
+    };
   }
 
   /** დღეზე ადგილის შემოწმება — გადახდის დაწყებამდეც და ჩარიცხვამდეც. */
@@ -129,7 +179,12 @@ export class VideoVisitsService {
       },
     });
 
-    if (used >= DAILY_CAPACITY) {
+    const rule = this.scheduleRules.ruleFor(await this.scheduleRules.get(), day);
+    if (!rule.open) {
+      throw new BadRequestException('ამ დღეს ვიზიტი არ ტარდება — აირჩიეთ სხვა დღე');
+    }
+
+    if (used >= this.scheduleRules.capacityOf(rule)) {
       throw new BadRequestException('ამ დღეს ადგილები ამოიწურა — აირჩიეთ სხვა დღე');
     }
   }
@@ -486,9 +541,12 @@ export class VideoVisitsService {
       },
     });
 
+    const rule = this.scheduleRules.ruleFor(await this.scheduleRules.get(), day);
+
     return {
       date: tbilisiDayKey(day),
-      capacity: DAILY_CAPACITY,
+      capacity: this.scheduleRules.capacityOf(rule),
+      hours: rule.open && rule.from ? { from: rule.from, to: rule.to } : null,
       visits: visits.map((visit) => ({
         id: visit.id,
         status: visit.status,
@@ -561,6 +619,15 @@ export class VideoVisitsService {
     // საათი იმ დღეს უნდა იყოს, რომელიც მშობელმა აირჩია
     if (tbilisiDayKey(scheduledAt) !== tbilisiDayKey(visit.requestedDate)) {
       throw new BadRequestException('დრო მშობლის არჩეულ დღეს უნდა ემთხვეოდეს');
+    }
+
+    // საათი განრიგის შუალედში უნდა იყოს, თუ ადმინს საათები აქვს მითითებული
+    const rule = this.scheduleRules.ruleFor(await this.scheduleRules.get(), visit.requestedDate);
+    if (rule.open && rule.from && rule.to) {
+      const time = formatTbilisi(scheduledAt).slice(-5);
+      if (time < rule.from || time > rule.to) {
+        throw new BadRequestException(`ამ დღეს ვიზიტები ${rule.from}–${rule.to} შუალედშია`);
+      }
     }
 
     const updated = await this.prisma.videoVisit.update({
