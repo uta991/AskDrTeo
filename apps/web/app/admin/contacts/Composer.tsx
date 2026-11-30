@@ -12,7 +12,13 @@ import styles from './contacts.module.css';
  * მქონეს) და რამდენი SMS დაიხარჯება — ქართული ასოებით ერთ SMS-ში 70
  * სიმბოლო ეტევა. გაგზავნამდე ერთხელ კიდევ ეკითხება.
  */
-export function Composer({ bulkConfigured }: { bulkConfigured: boolean }) {
+export function Composer({
+  bulkConfigured,
+  bulkChannel,
+}: {
+  bulkConfigured: boolean;
+  bulkChannel: 'smsoffice' | 'phone' | null;
+}) {
   const [body, setBody] = useState('');
   const [plan, setPlan] = useState<Audience['plan']>('all');
   const [minAge, setMinAge] = useState('');
@@ -71,8 +77,15 @@ export function Composer({ bulkConfigured }: { bulkConfigured: boolean }) {
 
       {!bulkConfigured && (
         <p className={styles.warn}>
-          SMS Office ჯერ არ არის მიერთებული — ტექსტის მომზადება და ადრესატების დათვლა
-          შეიძლება, გაგზავნა კი Railway-ში <code>SMSOFFICE_API_KEY</code>-ის დამატების შემდეგ ჩაირთვება.
+          SMS-ის გაგზავნის არხი არ არის გამართული — ტექსტის მომზადება და ადრესატების
+          დათვლა შეიძლება, გაგზავნა კი არა.
+        </p>
+      )}
+      {bulkChannel === 'phone' && (
+        <p className={styles.warn}>
+          SMS იგზავნება Android ტელეფონიდან, სათითაოდ — დაახლოებით 15 შეტყობინება
+          წუთში (100 მშობელს ~7 წუთი). გაგზავნის დროს ტელეფონი ჩართული და
+          ინტერნეტთან დაკავშირებული უნდა იყოს.
         </p>
       )}
 

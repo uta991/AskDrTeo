@@ -9,8 +9,8 @@ export interface SendSmsInput {
   userId?: string;
   templateKey?: string;
   /**
-   * `bulk` — მასობრივი გაგზავნა (მილოცვა, სიახლე) SMS Office-ით.
-   * შესვლის კოდების არხს (ტელეფონი) არ ტვირთავს.
+   * `bulk` — მასობრივი გაგზავნა (მილოცვა, სიახლე). SMS Office-ის გასაღების
+   * არსებობისას მისით, მანამდე — იმავე არხით, რითაც კოდები (Android ტელეფონი).
    */
   channel?: 'otp' | 'bulk';
 }
@@ -46,14 +46,14 @@ export class SmsService {
         phone: input.phone,
         body: input.body,
         templateKey: input.templateKey,
-        provider: input.channel === 'bulk' ? 'smsoffice' : this.config.get<string>('sms.provider'),
+        provider: input.channel === 'bulk' && this.hasSmsOfficeKey ? 'smsoffice' : this.config.get<string>('sms.provider'),
         status: SmsStatus.QUEUED,
       },
     });
 
     try {
       const result =
-        input.channel === 'bulk'
+        input.channel === 'bulk' && this.hasSmsOfficeKey
           ? await this.sendViaSmsOffice(input.phone, input.body, this.bulkCredentials())
           : await this.dispatch(input.phone, input.body);
       await this.prisma.smsMessage.update({
@@ -103,9 +103,22 @@ export class SmsService {
    * `ErrorCode` — HTTP სტატუსი ორივე შემთხვევაში 200-ია, ამიტომ მარტო
    * მას ვერ დავეყრდნობით.
    */
+  private get hasSmsOfficeKey(): boolean {
+    return !!this.config.get<string>('sms.bulk.apiKey');
+  }
+
+  /**
+   * რით მიდის მასობრივი SMS: SMS Office, თუ გასაღები ჩაწერილია, თორემ
+   * Android ტელეფონი (კოდების არხი). `null` — გაგზავნა შეუძლებელია.
+   */
+  get bulkChannel(): 'smsoffice' | 'phone' | null {
+    if (this.hasSmsOfficeKey) return 'smsoffice';
+    return this.config.get<string>('sms.provider') === 'console' ? null : 'phone';
+  }
+
   /** მასობრივი არხი გამართულია თუ არა — ადმინის გვერდი ამით აფრთხილებს. */
   get bulkConfigured(): boolean {
-    return !!this.config.get<string>('sms.bulk.apiKey');
+    return this.bulkChannel !== null;
   }
 
   private bulkCredentials(): { key: string; sender: string } {

@@ -20,6 +20,13 @@ export const OPT_OUT_FOOTER = '\nგამორთვა: askdrteo.com/profile'
 /** ერთდროულად რამდენი SMS — provider-ს არ ვაწვებით. */
 const CONCURRENCY = 4;
 
+/**
+ * ტელეფონიდან გაგზავნისას — სათითაოდ და პაუზით. ტელეფონი FST-თან
+ * საერთოა და შესვლის კოდებიც მასზე მიდის: რიგი არ უნდა გაიჭედოს, ოპერატორმა
+ * კი ერთბაშად ასობით SMS სპამად არ უნდა ჩათვალოს SIM.
+ */
+const PHONE_DELAY_MS = 4_000;
+
 export interface Contact {
   id: string;
   firstName: string;
@@ -76,6 +83,7 @@ export class SmsCampaignsService {
       page,
       pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
       bulkConfigured: this.sms.bulkConfigured,
+      bulkChannel: this.sms.bulkChannel,
     };
   }
 
@@ -117,13 +125,14 @@ export class SmsCampaignsService {
       totalSms: recipients * segments,
       text,
       bulkConfigured: this.sms.bulkConfigured,
+      bulkChannel: this.sms.bulkChannel,
     };
   }
 
   async start(body: string, audience: AudienceDto, actorId: string) {
     if (!this.sms.bulkConfigured) {
       throw new BadRequestException(
-        'SMS Office არ არის მიერთებული — Railway-ში უნდა დაემატოს SMSOFFICE_API_KEY',
+        'SMS-ის გაგზავნის არხი არ არის გამართული',
       );
     }
 
@@ -169,6 +178,7 @@ export class SmsCampaignsService {
     let sent = 0;
     let failed = 0;
     const queue = [...users];
+    const viaPhone = this.sms.bulkChannel === 'phone';
 
     const worker = async () => {
       for (let user = queue.shift(); user; user = queue.shift()) {
@@ -182,6 +192,8 @@ export class SmsCampaignsService {
         if (ok) sent += 1;
         else failed += 1;
 
+        if (viaPhone && queue.length) await new Promise((r) => setTimeout(r, PHONE_DELAY_MS));
+
         // ყოველ 20-ზე პროგრესი ბაზაში — ადმინი სიაში ხედავს
         if ((sent + failed) % 20 === 0) {
           await this.prisma.smsCampaign.update({ where: { id }, data: { sent, failed } }).catch(() => undefined);
@@ -190,7 +202,7 @@ export class SmsCampaignsService {
     };
 
     try {
-      await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+      await Promise.all(Array.from({ length: viaPhone ? 1 : CONCURRENCY }, worker));
       await this.prisma.smsCampaign.update({
         where: { id },
         data: {

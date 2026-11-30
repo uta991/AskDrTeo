@@ -65,7 +65,7 @@ export default async function ContactsPage({ searchParams }: { searchParams: Pro
           თანხმობა მისცა — ახლა ასეთია <strong>{data?.consented ?? 0}</strong>.
         </p>
 
-        <Composer bulkConfigured={data?.bulkConfigured ?? false} />
+        <Composer bulkConfigured={data?.bulkConfigured ?? false} bulkChannel={data?.bulkChannel ?? null} />
 
         {/* ფილტრი — ჩვეულებრივი ფორმა, ბმული გაზიარებადია */}
         <form className={styles.filters} method="get">

@@ -23,6 +23,7 @@ export interface ContactsPage {
   page: number;
   pages: number;
   bulkConfigured: boolean;
+  bulkChannel?: 'smsoffice' | 'phone' | null;
 }
 
 export interface Campaign {
@@ -43,4 +44,5 @@ export interface CampaignPreview {
   totalSms: number;
   text: string;
   bulkConfigured: boolean;
+  bulkChannel?: 'smsoffice' | 'phone' | null;
 }
