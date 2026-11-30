@@ -50,10 +50,10 @@ export default async function HomePage() {
       {/* ── გმირი ─────────────────────────────────────────── */}
       <section className={styles.hero}>
         <Image
-          src="/images/dove-left.png"
+          src="/images/dove-right.png"
           alt=""
-          width={128}
-          height={162}
+          width={140}
+          height={100}
           className={`${styles.dove} ${styles.doveLeft}`}
           priority
         />

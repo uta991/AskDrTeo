@@ -43,14 +43,19 @@
   opacity: 0.9;
 }
 
+.dove {
+  width: clamp(88px, 12vw, 152px);
+}
+
+/* ორივე მხარეს ერთი და იგივე მტრედია, მარცხენა სარკისებურად —
+   ასე ზომაც და სიმაღლეც ზუსტად ემთხვევა */
 .doveLeft {
-  left: max(0px, calc(50% - 600px));
-  width: clamp(80px, 11vw, 140px);
+  left: max(16px, calc(50% - 560px));
+  transform: scaleX(-1);
 }
 
 .doveRight {
-  right: max(0px, calc(50% - 600px));
-  width: clamp(88px, 12vw, 152px);
+  right: max(16px, calc(50% - 560px));
 }
 
 .heroPhoto {
@@ -65,6 +70,9 @@
   max-width: 1100px;
   margin: 0 auto;
   display: block;
+  /* ფოტოზე ბავშვი და დათუნია მარჯვნივაა გადაწეული — ცოტა მარცხნივ
+     ვწევთ, რომ სათაურის ქვეშ შუაში მოექცნენ */
+  transform: translateX(-6%);
 }
 
 .ctaRow {
