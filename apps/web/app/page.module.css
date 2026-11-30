@@ -60,8 +60,14 @@
 
 .heroPhoto {
   position: relative;
-  margin-top: 20px;
+  margin: 20px auto 0;
   width: 100%;
+  max-width: 1100px;
+  overflow: hidden;
+  /* ოვალური, სიმეტრიული გადასვლა ფონში — ფოტოს საკუთარი კიდეები
+     ასიმეტრიულია და მუქ რეჟიმში ღრუბლის საზღვარი ჩანდა */
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%);
 }
 
 .heroPhoto img {

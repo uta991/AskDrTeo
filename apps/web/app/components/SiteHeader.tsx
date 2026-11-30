@@ -26,10 +26,12 @@ export async function SiteHeader() {
           <span className={styles.name}>AskDrTeo</span>
         </Link>
 
-        <nav className={styles.nav}>
-          <a href="#about">ჩვენ შესახებ</a>
-          <a href="#features">შესაძლებლობები</a>
-          <a href="#stages">ასაკები</a>
+        <nav className={`${styles.nav} ${user ? styles.navLong : ''}`}>
+          {/* მთავარი გვერდის ნაწილები — მხოლოდ შეუსვლელს. შესულს საკუთარი
+              ბმულები აქვს და სხვა გვერდიდან ეს ღუზები არც მუშაობს */}
+          {!user && <a href="#about">ჩვენ შესახებ</a>}
+          {!user && <a href="#features">შესაძლებლობები</a>}
+          {!user && <a href="#stages">ასაკები</a>}
           {/* პაკეტები ყველას ეხება — შესვლამდეც უნდა ჩანდეს, რა შედის რაში */}
           <Link href="/plans">პაკეტები</Link>
           {/* დოზირება სამედიცინო ინფორმაციაა — მხოლოდ შესულს */}

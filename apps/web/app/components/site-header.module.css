@@ -35,8 +35,10 @@
 .nav {
   display: flex;
   justify-content: center;
-  gap: 24px;
+  gap: 22px;
   font-size: 15px;
+  /* ბმული ორ ხაზად არ უნდა გადატყდეს */
+  white-space: nowrap;
   color: var(--primary-text);
   font-weight: 600;
 }
@@ -68,6 +70,30 @@
 
 .primary:hover {
   transform: translateY(-1px);
+}
+
+/* შესულ მომხმარებელს ბმული ბევრია — სამ თანაბარ სვეტში ვერ ეტევა.
+   ამ შემთხვევაში header უფრო განიერია, მენიუ ლოგოსა და ღილაკებს შორის
+   შუაშია, ვიწრო ეკრანზე კი პროფილის მენიუში გადადის (იქ ყველა ბმულია) */
+.inner:has(.navLong) {
+  max-width: 1440px;
+  display: flex;
+}
+
+.navLong {
+  margin: 0 auto;
+  gap: 18px;
+  font-size: 14px;
+}
+
+@media (max-width: 1240px) {
+  .navLong {
+    display: none;
+  }
+
+  .inner:has(.navLong) .actions {
+    margin-left: auto;
+  }
 }
 
 @media (max-width: 760px) {
