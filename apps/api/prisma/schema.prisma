@@ -299,12 +299,6 @@ model Child {
   birthHeight     Decimal? @db.Decimal(5, 2) // სმ
 
   /// მშობლების მონაცემები — მემკვიდრეობითი რისკებისა და ბარათის იდენტიფიკაციისთვის
-  motherFirstName String?
-  motherLastName  String?
-  motherBirthDate DateTime?
-  fatherFirstName String?
-  fatherLastName  String?
-  fatherBirthDate DateTime?
 
   notes       String?
   createdAt   DateTime     @default(now())

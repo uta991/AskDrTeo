@@ -20,12 +20,6 @@ export interface Child {
   gestationalWeek: number | null;
   birthWeight: number | null;
   birthHeight: number | null;
-  motherFirstName: string | null;
-  motherLastName: string | null;
-  motherBirthDate: string | null;
-  fatherFirstName: string | null;
-  fatherLastName: string | null;
-  fatherBirthDate: string | null;
   ageMonths: number;
   ageLabel: string;
   correctedAgeMonths: number;
@@ -42,12 +36,6 @@ export interface CreateChildInput {
   gestationalWeek?: number;
   birthWeight?: number;
   birthHeight?: number;
-  motherFirstName?: string;
-  motherLastName?: string;
-  motherBirthDate?: string;
-  fatherFirstName?: string;
-  fatherLastName?: string;
-  fatherBirthDate?: string;
 }
 
 interface ChildrenState {

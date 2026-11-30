@@ -42,23 +42,16 @@ export class CreateChildDto {
   @IsOptional() @Type(() => Number) @IsNumber() @Min(20) @Max(150)
   birthHeight?: number;
 
-  @IsOptional() @IsString() @MaxLength(50)
-  motherFirstName?: string;
-
-  @IsOptional() @IsString() @MaxLength(50)
-  motherLastName?: string;
-
-  @IsOptional() @Type(() => Date) @IsDate({ message: 'დედის დაბადების თარიღი არასწორია' })
-  motherBirthDate?: Date;
-
-  @IsOptional() @IsString() @MaxLength(50)
-  fatherFirstName?: string;
-
-  @IsOptional() @IsString() @MaxLength(50)
-  fatherLastName?: string;
-
-  @IsOptional() @Type(() => Date) @IsDate({ message: 'მამის დაბადების თარიღი არასწორია' })
-  fatherBirthDate?: Date;
+  /**
+   * ძველი აპლიკაციის ველები (დედა/მამა) — აღარ ინახება, სერვერი ყრის.
+   * მხოლოდ იმიტომაა აქ, რომ ძველმა ვერსიამ შეცდომა არ მიიღოს.
+   */
+  @IsOptional() motherFirstName?: unknown;
+  @IsOptional() motherLastName?: unknown;
+  @IsOptional() motherBirthDate?: unknown;
+  @IsOptional() fatherFirstName?: unknown;
+  @IsOptional() fatherLastName?: unknown;
+  @IsOptional() fatherBirthDate?: unknown;
 
   @IsOptional() @IsString() @MaxLength(1000)
   notes?: string;
@@ -77,23 +70,16 @@ export class UpdateChildDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(22) @Max(45)
   gestationalWeek?: number;
 
-  @IsOptional() @IsString() @MaxLength(50)
-  motherFirstName?: string;
-
-  @IsOptional() @IsString() @MaxLength(50)
-  motherLastName?: string;
-
-  @IsOptional() @Type(() => Date) @IsDate()
-  motherBirthDate?: Date;
-
-  @IsOptional() @IsString() @MaxLength(50)
-  fatherFirstName?: string;
-
-  @IsOptional() @IsString() @MaxLength(50)
-  fatherLastName?: string;
-
-  @IsOptional() @Type(() => Date) @IsDate()
-  fatherBirthDate?: Date;
+  /**
+   * ძველი აპლიკაციის ველები (დედა/მამა) — აღარ ინახება, სერვერი ყრის.
+   * მხოლოდ იმიტომაა აქ, რომ ძველმა ვერსიამ შეცდომა არ მიიღოს.
+   */
+  @IsOptional() motherFirstName?: unknown;
+  @IsOptional() motherLastName?: unknown;
+  @IsOptional() motherBirthDate?: unknown;
+  @IsOptional() fatherFirstName?: unknown;
+  @IsOptional() fatherLastName?: unknown;
+  @IsOptional() fatherBirthDate?: unknown;
 
   @IsOptional() @IsEnum(Gender)
   gender?: Gender;

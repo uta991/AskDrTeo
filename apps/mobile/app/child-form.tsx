@@ -20,7 +20,6 @@ import { Icon } from '@/components/ui/Icon';
 import {
   DateFields,
   EMPTY_DATE,
-  isEmptyDate,
   partsToISO,
   type DateParts,
 } from '@/components/ui/DateFields';
@@ -44,12 +43,6 @@ export default function ChildFormScreen() {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [birth, setBirth] = useState<DateParts>(EMPTY_DATE);
-  const [motherBirth, setMotherBirth] = useState<DateParts>(EMPTY_DATE);
-  const [fatherBirth, setFatherBirth] = useState<DateParts>(EMPTY_DATE);
-  const [motherFirstName, setMotherFirstName] = useState('');
-  const [motherLastName, setMotherLastName] = useState('');
-  const [fatherFirstName, setFatherFirstName] = useState('');
-  const [fatherLastName, setFatherLastName] = useState('');
   const [gestationalWeek, setGestationalWeek] = useState('');
   const [weight, setWeight] = useState('');
   const [height, setHeight] = useState('');
@@ -71,14 +64,6 @@ export default function ChildFormScreen() {
       next.birth = t('child', 'errDate');
     } else if (new Date(birthISO) > new Date()) {
       next.birth = t('child', 'errFuture');
-    }
-
-    // მშობლების თარიღები არასავალდებულოა, მაგრამ თუ შეივსო — სწორი უნდა იყოს
-    if (!isEmptyDate(motherBirth) && !partsToISO(motherBirth)) {
-      next.motherBirth = t('child', 'errDate');
-    }
-    if (!isEmptyDate(fatherBirth) && !partsToISO(fatherBirth)) {
-      next.fatherBirth = t('child', 'errDate');
     }
 
     setErrors(next);
@@ -104,12 +89,6 @@ export default function ChildFormScreen() {
         gestationalWeek: gestationalWeek ? Number(gestationalWeek) : undefined,
         birthWeight: weight ? Number(weight.replace(',', '.')) : undefined,
         birthHeight: height ? Number(height.replace(',', '.')) : undefined,
-        motherFirstName: motherFirstName.trim() || undefined,
-        motherLastName: motherLastName.trim() || undefined,
-        motherBirthDate: partsToISO(motherBirth) ?? undefined,
-        fatherFirstName: fatherFirstName.trim() || undefined,
-        fatherLastName: fatherLastName.trim() || undefined,
-        fatherBirthDate: partsToISO(fatherBirth) ?? undefined,
       });
       goBack('/home');
     } catch (e) {
@@ -238,50 +217,6 @@ export default function ChildFormScreen() {
                 />
               </View>
             </View>
-
-            <Text style={styles.sectionTitle}>{t('child', 'motherSection')}</Text>
-            <Input
-              icon="user"
-              placeholder={t('child', 'motherFirstName')}
-              value={motherFirstName}
-              onChangeText={setMotherFirstName}
-              autoCapitalize="words"
-            />
-            <Input
-              icon="user"
-              placeholder={t('child', 'motherLastName')}
-              value={motherLastName}
-              onChangeText={setMotherLastName}
-              autoCapitalize="words"
-            />
-            <DateFields
-              label={t('child', 'motherBirth')}
-              value={motherBirth}
-              onChange={setMotherBirth}
-              error={errors.motherBirth}
-            />
-
-            <Text style={styles.sectionTitle}>{t('child', 'fatherSection')}</Text>
-            <Input
-              icon="user"
-              placeholder={t('child', 'fatherFirstName')}
-              value={fatherFirstName}
-              onChangeText={setFatherFirstName}
-              autoCapitalize="words"
-            />
-            <Input
-              icon="user"
-              placeholder={t('child', 'fatherLastName')}
-              value={fatherLastName}
-              onChangeText={setFatherLastName}
-              autoCapitalize="words"
-            />
-            <DateFields
-              label={t('child', 'fatherBirth')}
-              value={fatherBirth}
-              onChange={setFatherBirth}
-              error={errors.fatherBirth}
-            />
 
             {!!formError && <Text style={styles.formError}>{formError}</Text>}
 

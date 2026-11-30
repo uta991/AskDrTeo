@@ -141,21 +141,6 @@ export function ChildForm() {
         />
       </div>
 
-      {/* ── მშობლები ─────────────────────────────────────────── */}
-      <h3 className={styles.sectionTitle}>დედა</h3>
-      <div className={styles.row}>
-        <Field name="motherFirstName" label="სახელი" />
-        <Field name="motherLastName" label="გვარი" />
-      </div>
-      <Field name="motherBirthDate" label="დაბადების თარიღი" type="date" />
-
-      <h3 className={styles.sectionTitle}>მამა</h3>
-      <div className={styles.row}>
-        <Field name="fatherFirstName" label="სახელი" />
-        <Field name="fatherLastName" label="გვარი" />
-      </div>
-      <Field name="fatherBirthDate" label="დაბადების თარიღი" type="date" />
-
       {!!state.error && <p className={styles.error}>{state.error}</p>}
 
       <Submit />

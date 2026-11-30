@@ -65,12 +65,6 @@ export async function createChild(
       gestationalWeek: num(formData, 'gestationalWeek'),
       birthWeight: num(formData, 'birthWeight'),
       birthHeight: num(formData, 'birthHeight'),
-      motherFirstName: text(formData, 'motherFirstName'),
-      motherLastName: text(formData, 'motherLastName'),
-      motherBirthDate: date(formData, 'motherBirthDate'),
-      fatherFirstName: text(formData, 'fatherFirstName'),
-      fatherLastName: text(formData, 'fatherLastName'),
-      fatherBirthDate: date(formData, 'fatherBirthDate'),
     });
   } catch (error) {
     return { error: error instanceof Error ? error.message : 'პროფილი ვერ შეიქმნა' };

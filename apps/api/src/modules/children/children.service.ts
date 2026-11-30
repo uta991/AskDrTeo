@@ -35,12 +35,6 @@ export interface ChildView {
   gestationalWeek: number | null;
   birthWeight: number | null;
   birthHeight: number | null;
-  motherFirstName: string | null;
-  motherLastName: string | null;
-  motherBirthDate: Date | null;
-  fatherFirstName: string | null;
-  fatherLastName: string | null;
-  fatherBirthDate: Date | null;
   /** მიმდინარე ასაკი თვეებში — აპლიკაცია ამით არჩევს რელევანტურ კონტენტს */
   ageMonths: number;
   ageLabel: string;
@@ -165,12 +159,6 @@ export class ChildrenService {
         gestationalWeek: dto.gestationalWeek,
         birthWeight: dto.birthWeight ? new Prisma.Decimal(dto.birthWeight) : null,
         birthHeight: dto.birthHeight ? new Prisma.Decimal(dto.birthHeight) : null,
-        motherFirstName: dto.motherFirstName?.trim(),
-        motherLastName: dto.motherLastName?.trim(),
-        motherBirthDate: dto.motherBirthDate,
-        fatherFirstName: dto.fatherFirstName?.trim(),
-        fatherLastName: dto.fatherLastName?.trim(),
-        fatherBirthDate: dto.fatherBirthDate,
         notes: dto.notes,
       },
     });
@@ -189,7 +177,7 @@ export class ChildrenService {
     const child = await this.prisma.child.update({
       where: { id },
       data: {
-        ...dto,
+        ...withoutParentFields(dto),
         firstName: dto.firstName?.trim(),
         lastName: dto.lastName?.trim(),
         birthWeight: dto.birthWeight ? new Prisma.Decimal(dto.birthWeight) : undefined,
@@ -236,12 +224,6 @@ export class ChildrenService {
       gestationalWeek: child.gestationalWeek,
       birthWeight: child.birthWeight ? Number(child.birthWeight) : null,
       birthHeight: child.birthHeight ? Number(child.birthHeight) : null,
-      motherFirstName: child.motherFirstName,
-      motherLastName: child.motherLastName,
-      motherBirthDate: child.motherBirthDate,
-      fatherFirstName: child.fatherFirstName,
-      fatherLastName: child.fatherLastName,
-      fatherBirthDate: child.fatherBirthDate,
       ageMonths,
       ageLabel: this.formatAge(ageMonths),
       correctedAgeMonths: corrected,
@@ -285,10 +267,6 @@ function buildSearchFilters(search: string): Prisma.ChildWhereInput[] {
   return [
     { firstName: like },
     { lastName: like },
-    { motherFirstName: like },
-    { motherLastName: like },
-    { fatherFirstName: like },
-    { fatherLastName: like },
     { parent: { firstName: like } },
     { parent: { lastName: like } },
     { parent: { email: like } },
@@ -311,3 +289,23 @@ function dayRange(isoDate: string): Prisma.DateTimeFilter {
 
   return { gte: start, lt: end };
 }
+
+/**
+ * დედისა და მამის მონაცემები აღარ ინახება (არავინ იყენებდა). ძველი
+ * აპლიკაცია მათ ჯერ კიდევ აგზავნის — ვიღებთ და ვყრით, რომ შეცდომა არ ამოვარდეს.
+ */
+function withoutParentFields<T extends object>(dto: T): Omit<T, LegacyParentField> {
+  const copy = { ...dto } as Record<string, unknown>;
+  for (const key of LEGACY_PARENT_FIELDS) delete copy[key];
+  return copy as Omit<T, LegacyParentField>;
+}
+
+const LEGACY_PARENT_FIELDS = [
+  'motherFirstName',
+  'motherLastName',
+  'motherBirthDate',
+  'fatherFirstName',
+  'fatherLastName',
+  'fatherBirthDate',
+] as const;
+type LegacyParentField = (typeof LEGACY_PARENT_FIELDS)[number];
