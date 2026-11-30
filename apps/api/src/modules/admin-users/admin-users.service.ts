@@ -187,8 +187,8 @@ export class AdminUsersService {
       action: AuditAction.CREATE,
       entityType: 'User',
       entityId: user.id,
-      after: user,
-      description: `შეიქმნა ${dto.role}: ${email}`,
+      after: { role: dto.role },
+      description: `შეიქმნა ${dto.role}`,
     });
 
     return user;
@@ -504,14 +504,9 @@ export class AdminUsersService {
       action: AuditAction.DELETE,
       entityType: 'User',
       entityId: id,
-      before: {
-        firstName: user.firstName,
-        lastName: user.lastName,
-        email: user.email,
-        phone: user.phone,
-        role: user.role,
-        status: user.status,
-      },
+      // სახელი, ფოსტა და ნომერი აქ აღარ იწერება — წაშლილი ანგარიშის
+      // მონაცემები ისტორიაში რომ დარჩეს, წაშლას აზრი არ ექნებოდა
+      before: { role: user.role, status: user.status },
       description,
     });
 

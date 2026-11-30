@@ -18,6 +18,7 @@ import { ChatModule } from './modules/chat/chat.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { GrowthModule } from './modules/growth/growth.module';
 import { GuidesModule } from './modules/guides/guides.module';
+import { RetentionModule } from './modules/retention/retention.module';
 import { SearchModule } from './modules/search/search.module';
 import { VideosModule } from './modules/videos/videos.module';
 import { VideoVisitsModule } from './modules/video-visits/video-visits.module';
@@ -54,6 +55,7 @@ import { SmsCampaignsModule } from './modules/sms-campaigns/sms-campaigns.module
     GrowthModule,
     GuidesModule,
     SearchModule,
+    RetentionModule,
     VideosModule,
     VideoVisitsModule,
     VaccinationsModule,
