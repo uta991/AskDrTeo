@@ -116,8 +116,13 @@ export function VisitBooking({
               <span className={styles.dayNumber}>{date.getDate()}</span>
               <span className={styles.dayMonth}>{MONTHS[date.getMonth()].slice(0, 3)}</span>
               <span className={styles.dayFree}>
-                {full ? 'სავსეა' : `${day.free} ადგილი`}
+                {day.closed ? 'არ ტარდება' : full ? 'სავსეა' : `${day.free} ადგილი`}
               </span>
+              {!full && day.from && (
+                <span className={styles.dayFree}>
+                  {day.from}–{day.to}
+                </span>
+              )}
             </button>
           );
         })}

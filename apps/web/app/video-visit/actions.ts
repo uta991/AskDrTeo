@@ -8,6 +8,11 @@ export interface VisitDay {
   capacity: number;
   used: number;
   free: number;
+  /** ამ დღეს ვიზიტი არ ტარდება (ადმინის განრიგი) */
+  closed?: boolean;
+  /** საათები თბილისის დროით, თუ მითითებულია */
+  from?: string | null;
+  to?: string | null;
 }
 
 export interface VisitOffer {

@@ -207,7 +207,14 @@ export default function VideoVisitScreen() {
                 >
                   <Text style={styles.dayWeek}>{WEEKDAYS[date.getDay()]}</Text>
                   <Text style={styles.dayNumber}>{date.getDate()}</Text>
-                  <Text style={styles.dayFree}>{full ? 'სავსეა' : `${day.free} ადგ.`}</Text>
+                  <Text style={styles.dayFree}>
+                    {day.closed ? 'დაკეტ.' : full ? 'სავსეა' : `${day.free} ადგ.`}
+                  </Text>
+                  {!full && !!day.from && (
+                    <Text style={styles.dayFree}>
+                      {day.from}–{day.to}
+                    </Text>
+                  )}
                 </Pressable>
               );
             })}
