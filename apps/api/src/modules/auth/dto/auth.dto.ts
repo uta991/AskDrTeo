@@ -137,8 +137,9 @@ export class ResetPasswordDto {
 }
 
 export class ChangePasswordDto {
-  @IsString() @IsNotEmpty()
-  currentPassword!: string;
+  /** Google/Apple-ით შემოსულს პაროლი ჯერ არ აქვს — მაშინ არ მოეთხოვება */
+  @IsOptional() @IsString()
+  currentPassword?: string;
 
   @Matches(PASSWORD_RE, { message: PASSWORD_MSG })
   newPassword!: string;
@@ -169,4 +170,34 @@ export class AppleAuthDto {
 
   @IsOptional() @IsString()
   deviceId?: string;
+}
+
+export class UpdateProfileDto {
+  @IsString() @IsNotEmpty({ message: 'სახელი სავალდებულოა' }) @MaxLength(50)
+  firstName!: string;
+
+  @IsString() @IsNotEmpty({ message: 'გვარი სავალდებულოა' }) @MaxLength(50)
+  lastName!: string;
+}
+
+export class ChangeEmailDto {
+  @IsEmail({}, { message: 'ელ. ფოსტა არასწორია' })
+  email!: string;
+
+  /** ვისაც პაროლი აქვს, ფოსტის შესაცვლელად უნდა დაადასტუროს */
+  @IsOptional() @IsString()
+  currentPassword?: string;
+}
+
+export class PhoneChangeRequestDto {
+  @IsString() @IsNotEmpty({ message: 'ტელეფონი სავალდებულოა' })
+  phone!: string;
+}
+
+export class PhoneChangeConfirmDto {
+  @IsString() @IsNotEmpty()
+  phone!: string;
+
+  @IsString() @Length(4, 8, { message: 'კოდი არასწორია' })
+  code!: string;
 }

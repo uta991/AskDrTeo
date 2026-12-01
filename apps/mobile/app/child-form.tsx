@@ -9,7 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { goBack } from '@/navigation/goBack';
 import { SkyBackground } from '@/components/SkyBackground';
@@ -35,18 +35,34 @@ import {
 
 type Gender = 'MALE' | 'FEMALE';
 
+/** „2024-03-15T…" → დღე/თვე/წელი ველებისთვის */
+function isoToParts(iso: string | null | undefined): DateParts {
+  if (!iso) return EMPTY_DATE;
+  const [year, month, day] = iso.slice(0, 10).split('-');
+  return { day: String(Number(day)), month: String(Number(month)), year };
+}
+
 export default function ChildFormScreen() {
   const insets = useSafeAreaInsets();
   const t = useT();
   const createChild = useChildren((s) => s.create);
+  const updateChild = useChildren((s) => s.update);
 
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [birth, setBirth] = useState<DateParts>(EMPTY_DATE);
-  const [gestationalWeek, setGestationalWeek] = useState('');
-  const [weight, setWeight] = useState('');
-  const [height, setHeight] = useState('');
-  const [gender, setGender] = useState<Gender | null>(null);
+  // ?id= — არსებული ბავშვის რედაქტირება
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const editing = useChildren((s) => (id ? s.children.find((c) => c.id === id) : undefined));
+
+  const [firstName, setFirstName] = useState(editing?.firstName ?? '');
+  const [lastName, setLastName] = useState(editing?.lastName ?? '');
+  const [birth, setBirth] = useState<DateParts>(isoToParts(editing?.birthDate));
+  const [gestationalWeek, setGestationalWeek] = useState(
+    editing?.gestationalWeek ? String(editing.gestationalWeek) : '',
+  );
+  const [weight, setWeight] = useState(editing?.birthWeight ? String(editing.birthWeight) : '');
+  const [height, setHeight] = useState(editing?.birthHeight ? String(editing.birthHeight) : '');
+  const [gender, setGender] = useState<Gender | null>(
+    editing?.gender === 'MALE' || editing?.gender === 'FEMALE' ? editing.gender : null,
+  );
   const [photo, setPhoto] = useState<PickedImage | null>(null);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -57,7 +73,8 @@ export default function ChildFormScreen() {
     const next: Record<string, string> = {};
 
     if (!firstName.trim()) next.firstName = t('child', 'errName');
-    if (!photo) next.photo = t('child', 'errPhoto');
+    // რედაქტირებისას ფოტო უკვე არის — ახალი არასავალდებულოა
+    if (!photo && !editing) next.photo = t('child', 'errPhoto');
 
     const birthISO = partsToISO(birth);
     if (!birthISO) {
@@ -80,7 +97,7 @@ export default function ChildFormScreen() {
       // ფოტო ჯერ იტვირთება — ჩავარდნის შემთხვევაში პროფილი არ უნდა შეიქმნას
       const avatarAssetId = photo ? await uploadAvatar(photo) : undefined;
 
-      await createChild({
+      const input = {
         firstName: firstName.trim(),
         avatarAssetId,
         lastName: lastName.trim() || undefined,
@@ -89,7 +106,9 @@ export default function ChildFormScreen() {
         gestationalWeek: gestationalWeek ? Number(gestationalWeek) : undefined,
         birthWeight: weight ? Number(weight.replace(',', '.')) : undefined,
         birthHeight: height ? Number(height.replace(',', '.')) : undefined,
-      });
+      };
+      if (editing) await updateChild(editing.id, { ...input, lastName: lastName.trim() });
+      else await createChild(input);
       goBack('/home');
     } catch (e) {
       setFormError(e instanceof Error ? e.message : t('common', 'error'));
@@ -117,8 +136,10 @@ export default function ChildFormScreen() {
           </Pressable>
 
           <View style={styles.header}>
-            <Text style={styles.title}>{t('child', 'addTitle')}</Text>
-            <Text style={styles.subtitle}>{t('child', 'addSubtitle')}</Text>
+            <Text style={styles.title}>
+              {editing ? t('child', 'editTitle') : t('child', 'addTitle')}
+            </Text>
+            {!editing && <Text style={styles.subtitle}>{t('child', 'addSubtitle')}</Text>}
           </View>
 
           <AuthCard>
@@ -141,8 +162,11 @@ export default function ChildFormScreen() {
               accessibilityLabel={t('child', 'photo')}
             >
               <View style={[styles.photoCircle, !!errors.photo && styles.photoCircleError]}>
-                {photo ? (
-                  <Image source={{ uri: photo.uri }} style={styles.photoImage} />
+                {photo || editing?.avatarUrl ? (
+                  <Image
+                    source={{ uri: photo?.uri ?? editing!.avatarUrl! }}
+                    style={styles.photoImage}
+                  />
                 ) : (
                   <Icon name="user" size={30} color={colors.textMuted} strokeWidth={1.6} />
                 )}

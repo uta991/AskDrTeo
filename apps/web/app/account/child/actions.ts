@@ -73,3 +73,46 @@ export async function createChild(
   revalidatePath('/account');
   redirect('/account');
 }
+
+/**
+ * ბავშვის მონაცემების შეცვლა. ფოტო აქ არასავალდებულოა — ახალი
+ * მხოლოდ მაშინ იტვირთება, თუ მშობელმა აირჩია.
+ */
+export async function updateChild(
+  id: string,
+  _prev: ChildFormState,
+  formData: FormData,
+): Promise<ChildFormState> {
+  const firstName = String(formData.get('firstName') ?? '').trim();
+  const birthDate = String(formData.get('birthDate') ?? '').trim();
+  const photo = formData.get('photo');
+
+  const fieldErrors: Record<string, string> = {};
+  if (!firstName) fieldErrors.firstName = 'შეიყვანეთ ბავშვის სახელი';
+  if (!birthDate) fieldErrors.birthDate = 'მიუთითეთ დაბადების თარიღი';
+  else if (new Date(birthDate) > new Date()) fieldErrors.birthDate = 'თარიღი მომავალშია';
+  if (Object.keys(fieldErrors).length) return { fieldErrors };
+
+  try {
+    const avatarAssetId =
+      photo instanceof File && photo.size > 0
+        ? (await apiUpload<{ assetId: string }>('/media/avatar', photo)).assetId
+        : undefined;
+
+    await apiMutate(`/children/${encodeURIComponent(id)}`, 'PATCH', {
+      firstName,
+      lastName: String(formData.get('lastName') ?? '').trim(),
+      birthDate: new Date(birthDate).toISOString(),
+      gender: text(formData, 'gender'),
+      avatarAssetId,
+      gestationalWeek: num(formData, 'gestationalWeek'),
+      birthWeight: num(formData, 'birthWeight'),
+      birthHeight: num(formData, 'birthHeight'),
+    });
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'ვერ შეინახა' };
+  }
+
+  revalidatePath('/', 'layout');
+  redirect('/account');
+}

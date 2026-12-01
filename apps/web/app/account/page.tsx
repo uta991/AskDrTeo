@@ -77,6 +77,11 @@ export default async function AccountPage() {
                 ? `${activeChild.firstName} • ${activeChild.ageLabel}`
                 : 'დაამატეთ თქვენი პატარას პროფილი'}
             </p>
+            {!!activeChild && (
+              <Link href={`/account/child?id=${activeChild.id}`} className={styles.editChild}>
+                ✏️ მონაცემების შეცვლა
+              </Link>
+            )}
           </div>
         </div>
 

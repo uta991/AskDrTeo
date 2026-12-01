@@ -14,6 +14,8 @@ export interface User {
   emailVerified: boolean;
   /** სიახლეები და მილოცვები SMS-ით */
   marketingConsent?: boolean;
+  /** Google/Apple-ით შემოსულს პაროლი შეიძლება არ ჰქონდეს */
+  hasPassword?: boolean;
 }
 
 interface Tokens {

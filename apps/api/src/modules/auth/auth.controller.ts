@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, Req } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
@@ -8,7 +8,11 @@ import { AuthService } from './auth.service';
 import { SessionContext } from './tokens.service';
 import {
   AppleAuthDto,
+  ChangeEmailDto,
   ChangePasswordDto,
+  PhoneChangeConfirmDto,
+  PhoneChangeRequestDto,
+  UpdateProfileDto,
   ForgotPasswordDto,
   GoogleAuthDto,
   LoginDto,
@@ -143,6 +147,34 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   changePassword(@CurrentUser('id') userId: string, @Body() dto: ChangePasswordDto) {
     return this.auth.changePassword(userId, dto);
+  }
+
+  /** სახელი და გვარი */
+  @Patch('me')
+  updateProfile(@CurrentUser('id') userId: string, @Body() dto: UpdateProfileDto) {
+    return this.auth.updateProfile(userId, dto);
+  }
+
+  @Post('change-email')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  changeEmail(@CurrentUser('id') userId: string, @Body() dto: ChangeEmailDto) {
+    return this.auth.changeEmail(userId, dto);
+  }
+
+  /** ახალ ნომერზე კოდის გაგზავნა */
+  @Post('change-phone')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  requestPhoneChange(@CurrentUser('id') userId: string, @Body() dto: PhoneChangeRequestDto) {
+    return this.auth.requestPhoneChange(userId, dto.phone);
+  }
+
+  @Post('change-phone/confirm')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  confirmPhoneChange(@CurrentUser('id') userId: string, @Body() dto: PhoneChangeConfirmDto) {
+    return this.auth.confirmPhoneChange(userId, dto);
   }
 
   @Post('logout')

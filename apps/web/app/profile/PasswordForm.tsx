@@ -16,18 +16,26 @@ function Submit() {
   );
 }
 
-export function PasswordForm() {
+export function PasswordForm({ hasPassword = true }: { hasPassword?: boolean }) {
   const [state, formAction] = useActionState<ProfileState, FormData>(changePassword, {});
 
   return (
     <form action={formAction} className={styles.form}>
-      <PasswordInput
-        name="currentPassword"
-        placeholder="მიმდინარე პაროლი"
-        autoComplete="current-password"
-        className={styles.input}
-        required
-      />
+      <input type="hidden" name="hasPassword" value={String(hasPassword)} />
+      {hasPassword ? (
+        <PasswordInput
+          name="currentPassword"
+          placeholder="მიმდინარე პაროლი"
+          autoComplete="current-password"
+          className={styles.input}
+          required
+        />
+      ) : (
+        <p className={styles.hint}>
+          Google-ით ან Apple-ით შემოხვედით — პაროლი ჯერ არ გაქვთ. დააყენეთ და შეძლებთ
+          ფოსტით ან ნომრით შესვლასაც.
+        </p>
+      )}
       <PasswordInput
         name="newPassword"
         placeholder="ახალი პაროლი"

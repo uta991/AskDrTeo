@@ -26,7 +26,10 @@ import {
 } from '@/common/utils/identifier.util';
 import {
   AppleAuthDto,
+  ChangeEmailDto,
   ChangePasswordDto,
+  PhoneChangeConfirmDto,
+  UpdateProfileDto,
   ForgotPasswordDto,
   GoogleAuthDto,
   LoginDto,
@@ -92,6 +95,8 @@ export interface PublicUser {
   emailVerified: boolean;
   /** თანხმობა სიახლეებსა და მილოცვებზე (SMS) */
   marketingConsent: boolean;
+  /** Google/Apple-ით შემოსულს პაროლი შეიძლება არ ჰქონდეს */
+  hasPassword: boolean;
 }
 
 @Injectable()
@@ -603,11 +608,12 @@ export class AuthService {
   async changePassword(userId: string, dto: ChangePasswordDto): Promise<{ message: string }> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
 
-    if (!user.passwordHash) {
-      throw new BadRequestException('ანგარიშს პაროლი არ აქვს დაყენებული');
-    }
-    if (!(await argon2.verify(user.passwordHash, dto.currentPassword))) {
-      throw new BadRequestException('მიმდინარე პაროლი არასწორია');
+    // Google/Apple-ით შემოსულს პაროლი არ აქვს — პირველად დაყენებისას
+    // ძველს ვერ მოვთხოვთ; სესია ისედაც მისია
+    if (user.passwordHash) {
+      if (!dto.currentPassword || !(await argon2.verify(user.passwordHash, dto.currentPassword))) {
+        throw new BadRequestException('მიმდინარე პაროლი არასწორია');
+      }
     }
 
     await this.prisma.user.update({
@@ -616,6 +622,88 @@ export class AuthService {
     });
     await this.tokens.revokeAllForUser(userId);
     return { message: 'პაროლი შეიცვალა, გაიარეთ ავტორიზაცია თავიდან' };
+  }
+
+  // ─── საკუთარი მონაცემების შეცვლა ──────────────────────────────────────
+
+  async updateProfile(userId: string, dto: UpdateProfileDto): Promise<PublicUser> {
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: { firstName: dto.firstName.trim(), lastName: dto.lastName.trim() },
+    });
+    return this.toPublicUser(user);
+  }
+
+  /**
+   * ფოსტის შეცვლა. ფოსტით კოდს ჯერ ვერ ვაგზავნით, ამიტომ ვინაობას
+   * პაროლით ვამოწმებთ (თუ აქვს) — თორემ დატოვებულ ღია სესიას შეეძლებოდა
+   * ფოსტის გადაბარება და მერე პაროლის აღდგენით ანგარიშის წართმევა.
+   */
+  async changeEmail(userId: string, dto: ChangeEmailDto): Promise<PublicUser> {
+    const email = normalizeEmail(dto.email);
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (user.email === email) return this.toPublicUser(user);
+
+    if (user.passwordHash) {
+      if (!dto.currentPassword || !(await argon2.verify(user.passwordHash, dto.currentPassword))) {
+        throw new BadRequestException('პაროლი არასწორია');
+      }
+    }
+
+    const taken = await this.prisma.user.findFirst({
+      where: { email, id: { not: userId }, deletedAt: null },
+      select: { id: true },
+    });
+    if (taken) throw new ConflictException('ეს ელ. ფოსტა სხვა ანგარიშზეა');
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { email, emailVerifiedAt: null },
+    });
+    return this.toPublicUser(updated);
+  }
+
+  /** ტელეფონის შეცვლა, ნაბიჯი 1 — კოდი მიდის **ახალ** ნომერზე. */
+  async requestPhoneChange(userId: string, phoneInput: string): Promise<{ phone: string }> {
+    const phone = normalizePhone(phoneInput);
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (user.phone === phone) throw new BadRequestException('ეს უკვე თქვენი ნომერია');
+
+    await this.assertPhoneFree(phone, userId);
+    await this.otp.issue(phone, OtpPurpose.PHONE_VERIFICATION, userId);
+    return { phone };
+  }
+
+  /**
+   * ნაბიჯი 2 — კოდის დადასტურება. ნომერი იცვლება მხოლოდ მაშინ, როცა
+   * კოდი სწორედ ამ მომხმარებლისთვის გაიცა; შესვლის კოდებიც (2FA)
+   * ახალ ნომერზე გადადის, თუ ძველზე მიდიოდა.
+   */
+  async confirmPhoneChange(userId: string, dto: PhoneChangeConfirmDto): Promise<PublicUser> {
+    const phone = normalizePhone(dto.phone);
+    const result = await this.otp.verify(phone, dto.code, OtpPurpose.PHONE_VERIFICATION);
+    if (result.userId !== userId) throw new BadRequestException('კოდი არასწორია');
+
+    await this.assertPhoneFree(phone, userId);
+
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        phone,
+        phoneVerifiedAt: new Date(),
+        ...(user.twoFactorPhone && user.twoFactorPhone === user.phone ? { twoFactorPhone: phone } : {}),
+      },
+    });
+    return this.toPublicUser(updated);
+  }
+
+  private async assertPhoneFree(phone: string, userId: string): Promise<void> {
+    const taken = await this.prisma.user.findFirst({
+      where: { phone, id: { not: userId }, deletedAt: null },
+      select: { id: true },
+    });
+    if (taken) throw new ConflictException('ეს ნომერი სხვა ანგარიშზეა');
   }
 
   // ─── დამხმარე ──────────────────────────────────────────────────────────
@@ -695,6 +783,7 @@ export class AuthService {
       phoneVerified: !!user.phoneVerifiedAt,
       emailVerified: !!user.emailVerifiedAt,
       marketingConsent: !!user.marketingConsentAt,
+      hasPassword: !!user.passwordHash,
     };
   }
 

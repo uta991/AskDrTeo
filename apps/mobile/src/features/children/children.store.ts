@@ -46,6 +46,7 @@ interface ChildrenState {
   load: (force?: boolean) => Promise<void>;
   loadedAt?: number;
   create: (input: CreateChildInput) => Promise<Child>;
+  update: (id: string, input: Partial<CreateChildInput>) => Promise<Child>;
   setActive: (id: string) => void;
   reset: () => void;
 }
@@ -79,6 +80,15 @@ export const useChildren = create<ChildrenState>((set, get) => ({
     set((s) => ({
       children: [child, ...s.children],
       activeChildId: child.id,
+      loadedAt: Date.now(),
+    }));
+    return child;
+  },
+
+  async update(id, input) {
+    const child = await api<Child>(`/children/${id}`, { method: 'PATCH', body: input });
+    set((s) => ({
+      children: s.children.map((c) => (c.id === id ? child : c)),
       loadedAt: Date.now(),
     }));
     return child;

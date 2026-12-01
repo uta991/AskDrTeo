@@ -11,7 +11,10 @@ export interface SessionUser {
   firstName: string;
   lastName: string;
   email: string | null;
+  phone?: string | null;
   role: 'PARENT' | 'OPERATOR' | 'ADMIN' | 'SUPER_ADMIN';
+  /** Google/Apple-ით შემოსულს პაროლი შეიძლება არ ჰქონდეს */
+  hasPassword?: boolean;
 }
 
 /**

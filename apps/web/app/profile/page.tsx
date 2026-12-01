@@ -13,6 +13,7 @@ import { MedicationRow } from '../admin/medications/MedicationRow';
 import { UserSearch } from '../admin/users/UserSearch';
 import { PromoRedeem } from '../account/PromoRedeem';
 import { Conclusions, type Conclusion } from './Conclusions';
+import { AccountDetails } from './AccountDetails';
 import { PasswordForm } from './PasswordForm';
 import { ConsentToggle } from './ConsentToggle';
 import styles from './profile.module.css';
@@ -49,7 +50,7 @@ export default async function ProfilePage({
   const params = new URLSearchParams({ role: 'PARENT', perPage: '50' });
   if (q.trim()) params.set('search', q.trim());
 
-  const [parents, staff, plans, promos, medications, conclusions, me] = await Promise.all([
+  const [parents, staff, plans, promos, medications, conclusions, me, myChildren] = await Promise.all([
     isStaff ? apiFetch<{ items: AdminUser[]; total: number }>(`/admin/users?${params}`) : null,
     isSuperAdmin
       ? apiFetch<{ items: AdminUser[] }>(
@@ -62,6 +63,7 @@ export default async function ProfilePage({
     // დასკვნები მშობლისაა — პერსონალი მათ მომხმარებლის ბარათში ხედავს
     isStaff ? null : apiFetch<Conclusion[]>('/video-visits/conclusions'),
     isStaff ? null : apiFetch<{ marketingConsent: boolean }>('/auth/me'),
+    isStaff ? null : apiFetch<{ id: string; firstName: string; ageLabel: string }[]>('/children'),
   ]);
 
   return (
@@ -92,8 +94,20 @@ export default async function ProfilePage({
             </div>
           </div>
 
-          <h2 className={styles.sectionTitle}>პაროლის შეცვლა</h2>
-          <PasswordForm />
+          <AccountDetails
+            me={{
+              firstName: user.firstName,
+              lastName: user.lastName,
+              email: user.email ?? null,
+              phone: user.phone ?? null,
+              hasPassword: user.hasPassword ?? true,
+            }}
+          />
+
+          <h2 className={styles.sectionTitle}>
+            {user.hasPassword === false ? 'პაროლის დაყენება' : 'პაროლის შეცვლა'}
+          </h2>
+          <PasswordForm hasPassword={user.hasPassword ?? true} />
 
           {/* მშობელს — SMS-ით სიახლეები; პერსონალს ეს არ ეხება */}
           {!isStaff && (
@@ -108,6 +122,21 @@ export default async function ProfilePage({
         {!isStaff && (
           <>
             <PromoRedeem />
+
+            <section className="card">
+              <h2 className={styles.sectionTitle}>ჩემი ბავშვები</h2>
+              {!myChildren?.length ? (
+                <p className={styles.hint}>ჯერ არ დაგიმატებიათ.</p>
+              ) : (
+                <div className={styles.links}>
+                  {myChildren.map((child) => (
+                    <Link key={child.id} href={`/account/child?id=${child.id}`}>
+                      ✏️ {child.firstName} · {child.ageLabel}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
 
             <section className="card">
               <h2 className={styles.sectionTitle}>სწრაფი გადასვლა</h2>

@@ -107,6 +107,15 @@ export function ProfileTab() {
           />
           <Row label={t('profile', 'plan')} value={planLabel} />
 
+          <Pressable
+            style={styles.editDetails}
+            onPress={() => router.push('/account-edit')}
+            accessibilityRole="button"
+          >
+            <Text style={styles.editLink}>{t('profile', 'editDetails')}</Text>
+            <Icon name="chevron-right" size={16} color={colors.primaryDeep} />
+          </Pressable>
+
           {!isStaff && (
             <>
               <Text style={[styles.label, missingChild && styles.labelDanger]}>
@@ -117,9 +126,21 @@ export function ProfileTab() {
                   <Text style={styles.valueDanger}>{t('child', 'missing')}</Text>
                 </Pressable>
               ) : (
-                <Text style={styles.value}>
-                  {children.map((c) => c.firstName).join(', ')}
-                </Text>
+                <View style={styles.childList}>
+                  {children.map((c) => (
+                    <Pressable
+                      key={c.id}
+                      style={styles.childRow}
+                      onPress={() => router.push({ pathname: '/child-form', params: { id: c.id } })}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.value}>
+                        {c.firstName} · {c.ageLabel}
+                      </Text>
+                      <Text style={styles.editLink}>{t('profile', 'edit')}</Text>
+                    </Pressable>
+                  ))}
+                </View>
               )}
             </>
           )}
@@ -249,4 +270,18 @@ const styles = themedStyles(() => StyleSheet.create({
   logout: { marginTop: spacing.xl },
   deleteLink: { alignSelf: 'center', marginTop: spacing.lg },
   deleteText: { ...typography.small, color: colors.danger },
+  childList: { gap: spacing.xs },
+  childRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: spacing.xs,
+  },
+  editLink: { ...typography.caption, color: colors.primaryDeep, fontWeight: '700' },
+  editDetails: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: spacing.md,
+  },
 }));

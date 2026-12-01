@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import { useFormStatus } from 'react-dom';
-import { createChild, type ChildFormState } from './actions';
+import { createChild, updateChild, type ChildFormState } from './actions';
 import styles from './child.module.css';
 
 function Submit() {
@@ -34,6 +34,7 @@ function Field({
   min?: number;
   max?: number;
   required?: boolean;
+  defaultValue?: string | number;
 }) {
   return (
     <label className={styles.field}>
@@ -57,9 +58,22 @@ function Field({
  * ფოტო სავალდებულოა: ასაკობრივი რჩევები და ჩატი მასზეა მიბმული და
  * უფოტოო ჩანაწერი ნახევრად შევსებულ პროფილს ტოვებდა.
  */
-export function ChildForm() {
-  const [state, formAction] = useActionState<ChildFormState, FormData>(createChild, {});
-  const [preview, setPreview] = useState<string | null>(null);
+export interface EditableChild {
+  id: string;
+  firstName: string;
+  lastName: string | null;
+  birthDate: string;
+  gender: string | null;
+  gestationalWeek: number | null;
+  birthWeight: number | null;
+  birthHeight: number | null;
+  avatarUrl: string | null;
+}
+
+export function ChildForm({ child }: { child?: EditableChild } = {}) {
+  const action = child ? updateChild.bind(null, child.id) : createChild;
+  const [state, formAction] = useActionState<ChildFormState, FormData>(action, {});
+  const [preview, setPreview] = useState<string | null>(child?.avatarUrl ?? null);
   const errors = state.fieldErrors ?? {};
 
   const today = new Date().toISOString().slice(0, 10);
@@ -82,9 +96,9 @@ export function ChildForm() {
           className={styles.fileInput}
           onChange={(event) => {
             const file = event.target.files?.[0];
-            setPreview(file ? URL.createObjectURL(file) : null);
+            setPreview(file ? URL.createObjectURL(file) : (child?.avatarUrl ?? null));
           }}
-          required
+          required={!child}
         />
         <span className={styles.photoLabel}>ბავშვის ფოტო</span>
       </label>
@@ -92,13 +106,13 @@ export function ChildForm() {
 
       {/* ── ბავშვი ───────────────────────────────────────────── */}
       <div className={styles.row}>
-        <Field name="firstName" label="სახელი" error={errors.firstName} required />
-        <Field name="lastName" label="გვარი" />
+        <Field name="firstName" label="სახელი" error={errors.firstName} defaultValue={child?.firstName} required />
+        <Field name="lastName" label="გვარი" defaultValue={child?.lastName ?? undefined} />
       </div>
 
       <label className={styles.field}>
         <span className={styles.label}>სქესი</span>
-        <select name="gender" className={styles.input} defaultValue="">
+        <select name="gender" className={styles.input} defaultValue={child?.gender ?? ''}>
           <option value="">არ არის მითითებული</option>
           <option value="MALE">ბიჭი</option>
           <option value="FEMALE">გოგო</option>
@@ -111,6 +125,7 @@ export function ChildForm() {
         type="date"
         max={today as unknown as number}
         error={errors.birthDate}
+        defaultValue={child?.birthDate?.slice(0, 10)}
         required
       />
 
@@ -121,6 +136,7 @@ export function ChildForm() {
         min={22}
         max={45}
         placeholder="მაგ. 38"
+        defaultValue={child?.gestationalWeek ?? undefined}
         hint="ორსულობის კვირა დაბადებისას — ნაადრევად დაბადებულთა ასაკი კორექტირდება"
       />
 
@@ -131,6 +147,7 @@ export function ChildForm() {
           type="number"
           step="0.01"
           placeholder="მაგ. 3.2"
+          defaultValue={child?.birthWeight ?? undefined}
         />
         <Field
           name="birthHeight"
@@ -138,6 +155,7 @@ export function ChildForm() {
           type="number"
           step="0.1"
           placeholder="მაგ. 50"
+          defaultValue={child?.birthHeight ?? undefined}
         />
       </div>
 
