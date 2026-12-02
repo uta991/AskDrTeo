@@ -47,3 +47,19 @@ export function formatTbilisi(date: Date): string {
 
   return `${get('day')}.${get('month')}.${get('year')}, ${get('hour')}:${get('minute')}`;
 }
+
+const MONTHS_DATIVE = [
+  'იანვარს', 'თებერვალს', 'მარტს', 'აპრილს', 'მაისს', 'ივნისს',
+  'ივლისს', 'აგვისტოს', 'სექტემბერს', 'ოქტომბერს', 'ნოემბერს', 'დეკემბერს',
+];
+
+/** „5 დეკემბერს" — თბილისის კალენდრით, SMS-ის ტექსტისთვის. */
+export function tbilisiDayWords(date: Date): string {
+  const [, month, day] = tbilisiDayKey(date).split('-').map(Number);
+  return `${day} ${MONTHS_DATIVE[month - 1]}`;
+}
+
+/** „5 დეკემბერს, 14:30 საათზე" */
+export function tbilisiWhenWords(date: Date): string {
+  return `${tbilisiDayWords(date)}, ${formatTbilisi(date).slice(-5)} საათზე`;
+}

@@ -13,7 +13,9 @@ import {
   addDays,
   formatTbilisi,
   tbilisiDayKey,
+  tbilisiDayWords,
   tbilisiStartOfDay,
+  tbilisiWhenWords,
 } from '@/common/utils/tbilisi-time';
 import { NotificationsService } from '../notifications/notifications.service';
 import { SmsService } from '../sms/sms.service';
@@ -331,6 +333,9 @@ export class VideoVisitsService {
 
     await this.notifyStaff(visit.id, day);
 
+    // არ ველოდებით: SMS-ის შეფერხებამ ჯავშანი და გადახდა არ უნდა დააყოვნოს
+    void this.smsBooked(input.parentId, day).catch(() => undefined);
+
     return visit;
   }
 
@@ -604,7 +609,7 @@ export class VideoVisitsService {
   async schedule(id: string, dto: ScheduleVideoVisitDto) {
     const visit = await this.prisma.videoVisit.findFirst({
       where: { id, deletedAt: null },
-      select: { id: true, parentId: true, requestedDate: true, status: true },
+      select: { id: true, parentId: true, requestedDate: true, scheduledAt: true, status: true },
     });
     if (!visit) throw new NotFoundException('ვიზიტი ვერ მოიძებნა');
     if (visit.status === VideoVisitStatus.CANCELED) {
@@ -630,16 +635,21 @@ export class VideoVisitsService {
       }
     }
 
+    const sameTime = visit.scheduledAt?.getTime() === scheduledAt.getTime();
+
     const updated = await this.prisma.videoVisit.update({
       where: { id },
       data: {
         scheduledAt,
+        // ახალ დროს ახალი შეხსენება სჭირდება
+        reminderSentAt: sameTime ? undefined : null,
         status: VideoVisitStatus.SCHEDULED,
         staffNote: dto.staffNote?.trim() || undefined,
       },
     });
 
-    await this.tellParent(visit.parentId, scheduledAt);
+    // იმავე საათის ხელახლა შენახვა მეორე SMS-ს არ აგზავნის
+    if (!sameTime) await this.tellParent(visit.parentId, scheduledAt, !!visit.scheduledAt);
 
     return updated;
   }
@@ -1346,13 +1356,31 @@ export class VideoVisitsService {
     );
   }
 
-  private async tellParent(parentId: string, when: Date): Promise<void> {
+  /** SMS ჯავშნისთანავე — დღე ცნობილია, საათს ადმინი დანიშნავს. */
+  private async smsBooked(parentId: string, day: Date): Promise<void> {
+    const parent = await this.prisma.user.findUnique({
+      where: { id: parentId },
+      select: { phone: true },
+    });
+    if (!parent?.phone) return;
+
+    await this.sms.send({
+      userId: parentId,
+      phone: parent.phone,
+      templateKey: 'video_visit_booked',
+      body:
+        `AskDrTeo: თქვენ წარმატებით დაჯავშნეთ ვიზიტი ექიმთან ${tbilisiDayWords(day)}. `
+        + 'ზუსტ საათს SMS-ით შეგატყობინებთ.',
+    });
+  }
+
+  private async tellParent(parentId: string, when: Date, moved: boolean): Promise<void> {
     const readable = formatTbilisi(when);
 
     await this.notifications
       .push({
         userId: parentId,
-        title: 'ვიდეო ვიზიტი დაინიშნა',
+        title: moved ? 'ვიზიტის დრო შეიცვალა' : 'ვიდეო ვიზიტი დაინიშნა',
         body: `${readable}. გთხოვთ, იყოთ მზად ${BE_READY_MINUTES} წუთით ადრე.`,
       })
       .catch(() => undefined);
@@ -1369,7 +1397,9 @@ export class VideoVisitsService {
         phone: parent.phone,
         templateKey: 'video_visit_scheduled',
         body:
-          `AskDrTeo: თქვენი ონლაინ ვიზიტი დაინიშნა ${readable}. `
+          (moved
+            ? `AskDrTeo: თქვენი ვიზიტის დრო შეიცვალა — ახალი დროა ${tbilisiWhenWords(when)}. `
+            : `AskDrTeo: თქვენი ვიზიტი ექიმთან ჩანიშნულია ${tbilisiWhenWords(when)}. `)
           + `გთხოვთ, ჩართვისთვის მზად იყოთ ${BE_READY_MINUTES} წუთით ადრე.`,
       })
       .catch(() => undefined);

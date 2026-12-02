@@ -12,7 +12,7 @@ import {
   UserRole,
 } from '@prisma/client';
 import { PrismaService } from '@/common/prisma/prisma.service';
-import { formatTbilisi } from '@/common/utils/tbilisi-time';
+import { formatTbilisi, tbilisiWhenWords } from '@/common/utils/tbilisi-time';
 import { EntitlementsService } from '../entitlements/entitlements.service';
 import { SmsService } from '../sms/sms.service';
 import { CreateAppointmentDto, DecideAppointmentDto } from './dto/appointment.dto';
@@ -114,6 +114,9 @@ export class AppointmentsService {
 
     await this.notifyStaff(appointment.id, appointment.usedFreeVisit);
 
+    // არ ველოდებით: SMS-ის შეფერხებამ ჯავშანი არ უნდა დააყოვნოს
+    void this.smsRequested(userId).catch(() => undefined);
+
     return appointment;
   }
 
@@ -166,7 +169,7 @@ export class AppointmentsService {
 
     const appointment = await this.prisma.appointment.findFirst({
       where: { id, deletedAt: null },
-      select: { id: true, parentId: true, scheduledAt: true },
+      select: { id: true, parentId: true, scheduledAt: true, status: true },
     });
     if (!appointment) throw new NotFoundException('ჯავშანი ვერ მოიძებნა');
 
@@ -190,9 +193,33 @@ export class AppointmentsService {
       },
     });
 
-    await this.notifyParent(appointment.parentId, updated.status, updated.scheduledAt);
+    const repeated =
+      appointment.status === status
+      && appointment.scheduledAt?.getTime() === updated.scheduledAt?.getTime();
+    // იმავე გადაწყვეტილების ხელახლა შენახვა მეორე SMS-ს არ აგზავნის
+    if (!repeated) {
+      await this.notifyParent(appointment.parentId, updated.status, updated.scheduledAt);
+    }
 
     return updated;
+  }
+
+  /** SMS ჯავშნისთანავე — დღესა და საათს აქ ექიმი ნიშნავს. */
+  private async smsRequested(parentId: string): Promise<void> {
+    const parent = await this.prisma.user.findUnique({
+      where: { id: parentId },
+      select: { phone: true },
+    });
+    if (!parent?.phone) return;
+
+    await this.sms.send({
+      userId: parentId,
+      phone: parent.phone,
+      templateKey: 'appointment_requested',
+      body:
+        'AskDrTeo: თქვენ წარმატებით დაჯავშნეთ ვიზიტი ექიმთან. '
+        + 'დღესა და საათს SMS-ით შეგატყობინებთ.',
+    });
   }
 
   private async notifyStaff(appointmentId: string, free: boolean): Promise<void> {
@@ -271,7 +298,7 @@ export class AppointmentsService {
         phone: parent.phone,
         templateKey: 'appointment_confirmed',
         body:
-          `AskDrTeo: თქვენ გაქვთ ჩანიშნული ონლაინ ვიზიტი ${readable}. `
+          `AskDrTeo: თქვენი ვიზიტი ექიმთან ჩანიშნულია ${tbilisiWhenWords(when)}. `
           + `გთხოვთ, იყოთ მზად ${BE_READY_MINUTES} წუთით ადრე.`,
       })
       .catch(() => undefined);
