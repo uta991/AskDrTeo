@@ -1,13 +1,10 @@
 'use client';
 
-import { useActionState, useState } from 'react';
-import { useFormStatus } from 'react-dom';
+import { startTransition, useActionState, useState } from 'react';
 import { createChild, updateChild, type ChildFormState } from './actions';
 import styles from './child.module.css';
 
-function Submit() {
-  const { pending } = useFormStatus();
-
+function Submit({ pending }: { pending: boolean }) {
   return (
     <button type="submit" className="btn btn-primary" disabled={pending}>
       {pending ? 'ინახება…' : 'პროფილის შენახვა'}
@@ -34,6 +31,7 @@ function Field({
   min?: number;
   max?: number;
   required?: boolean;
+  inputMode?: 'decimal';
   defaultValue?: string | number;
 }) {
   return (
@@ -72,14 +70,23 @@ export interface EditableChild {
 
 export function ChildForm({ child }: { child?: EditableChild } = {}) {
   const action = child ? updateChild.bind(null, child.id) : createChild;
-  const [state, formAction] = useActionState<ChildFormState, FormData>(action, {});
+  const [state, formAction, pending] = useActionState<ChildFormState, FormData>(action, {});
   const [preview, setPreview] = useState<string | null>(child?.avatarUrl ?? null);
   const errors = state.fieldErrors ?? {};
 
   const today = new Date().toISOString().slice(0, 10);
 
   return (
-    <form action={formAction} className={styles.form}>
+    // action={} შეცდომის შემდეგ ველებს ძველ მნიშვნელობაზე აბრუნებს და
+    // მშობლის შეყვანილი იკარგება — ამიტომ onSubmit.
+    <form
+      className={styles.form}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        startTransition(() => formAction(data));
+      }}
+    >
       {/* ── ფოტო ─────────────────────────────────────────────── */}
       <label className={styles.photoPicker}>
         {preview ? (
@@ -143,17 +150,17 @@ export function ChildForm({ child }: { child?: EditableChild } = {}) {
       <div className={styles.row}>
         <Field
           name="birthWeight"
-          label="წონა (კგ)"
-          type="number"
-          step="0.01"
+          label="წონა დაბადებისას (კგ)"
+          inputMode="decimal"
+          error={errors.birthWeight}
           placeholder="მაგ. 3.2"
           defaultValue={child?.birthWeight ?? undefined}
         />
         <Field
           name="birthHeight"
-          label="სიგრძე (სმ)"
-          type="number"
-          step="0.1"
+          label="სიგრძე დაბადებისას (სმ)"
+          inputMode="decimal"
+          error={errors.birthHeight}
           placeholder="მაგ. 50"
           defaultValue={child?.birthHeight ?? undefined}
         />
@@ -161,7 +168,7 @@ export function ChildForm({ child }: { child?: EditableChild } = {}) {
 
       {!!state.error && <p className={styles.error}>{state.error}</p>}
 
-      <Submit />
+      <Submit pending={pending} />
     </form>
   );
 }

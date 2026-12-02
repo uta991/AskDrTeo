@@ -1,8 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useActionState, useState, useTransition } from 'react';
-import { useFormStatus } from 'react-dom';
+import { startTransition, useActionState, useState, useTransition, type FormEvent } from 'react';
 import { PasswordInput } from '../components/PasswordInput';
 import {
   confirmPhoneCode,
@@ -13,8 +12,14 @@ import {
 } from './actions';
 import styles from './profile.module.css';
 
-function Submit({ label }: { label: string }) {
-  const { pending } = useFormStatus();
+/** action={} შეცდომის შემდეგ ველებს ასუფთავებს — შეყვანილი რომ დარჩეს, onSubmit. */
+const submitWith = (action: (data: FormData) => void) => (event: FormEvent<HTMLFormElement>) => {
+  event.preventDefault();
+  const data = new FormData(event.currentTarget);
+  startTransition(() => action(data));
+};
+
+function Submit({ label, pending }: { label: string; pending: boolean }) {
   return (
     <button type="submit" className="btn btn-primary" disabled={pending}>
       {pending ? 'ინახება…' : label}
@@ -47,22 +52,22 @@ export function AccountDetails({ me }: { me: Me }) {
 }
 
 function NameForm({ me }: { me: Me }) {
-  const [state, action] = useActionState<ProfileState, FormData>(updateName, {});
+  const [state, action, pending] = useActionState<ProfileState, FormData>(updateName, {});
   return (
-    <form action={action} className={styles.form}>
+    <form onSubmit={submitWith(action)} className={styles.form}>
       <input name="firstName" defaultValue={me.firstName} placeholder="სახელი" className={styles.input} required maxLength={50} />
       <input name="lastName" defaultValue={me.lastName} placeholder="გვარი" className={styles.input} required maxLength={50} />
       {!!state.error && <p className={styles.error}>{state.error}</p>}
       {!!state.notice && <p className={styles.notice}>{state.notice}</p>}
-      <Submit label="შენახვა" />
+      <Submit pending={pending} label="შენახვა" />
     </form>
   );
 }
 
 function EmailForm({ me }: { me: Me }) {
-  const [state, action] = useActionState<ProfileState, FormData>(updateEmail, {});
+  const [state, action, pending] = useActionState<ProfileState, FormData>(updateEmail, {});
   return (
-    <form action={action} className={styles.form}>
+    <form onSubmit={submitWith(action)} className={styles.form}>
       <input
         name="email"
         type="email"
@@ -83,7 +88,7 @@ function EmailForm({ me }: { me: Me }) {
       )}
       {!!state.error && <p className={styles.error}>{state.error}</p>}
       {!!state.notice && <p className={styles.notice}>{state.notice}</p>}
-      <Submit label="ფოსტის შეცვლა" />
+      <Submit pending={pending} label="ფოსტის შეცვლა" />
     </form>
   );
 }

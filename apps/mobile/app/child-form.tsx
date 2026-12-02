@@ -42,6 +42,9 @@ function isoToParts(iso: string | null | undefined): DateParts {
   return { day: String(Number(day)), month: String(Number(month)), year };
 }
 
+/** გრამებში ჩაწერილი წონა (3200) კილოგრამებში გადაგვყავს. */
+const toKg = (value: number) => (value >= 300 ? Math.round(value / 10) / 100 : value);
+
 export default function ChildFormScreen() {
   const insets = useSafeAreaInsets();
   const t = useT();
@@ -104,7 +107,7 @@ export default function ChildFormScreen() {
         birthDate: birthISO,
         gender: gender ?? undefined,
         gestationalWeek: gestationalWeek ? Number(gestationalWeek) : undefined,
-        birthWeight: weight ? Number(weight.replace(',', '.')) : undefined,
+        birthWeight: weight ? toKg(Number(weight.replace(',', '.'))) : undefined,
         birthHeight: height ? Number(height.replace(',', '.')) : undefined,
       };
       if (editing) await updateChild(editing.id, { ...input, lastName: lastName.trim() });

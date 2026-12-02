@@ -23,9 +23,22 @@ function num(formData: FormData, name: string): number | undefined {
   return Number.isFinite(value) ? value : undefined;
 }
 
-function date(formData: FormData, name: string): string | undefined {
-  const value = String(formData.get(name) ?? '').trim();
-  return value ? new Date(value).toISOString() : undefined;
+/** წონა კილოგრამებში; გრამებში ჩაწერილი (3200) გადაგვყავს. */
+function weight(formData: FormData): number | undefined {
+  const value = num(formData, 'birthWeight');
+  return value !== undefined && value >= 300 ? Math.round(value / 10) / 100 : value;
+}
+
+function checkMeasures(formData: FormData, fieldErrors: Record<string, string>) {
+  const invalid = (name: string, value: number | undefined, min: number, max: number) =>
+    !!text(formData, name) && (value === undefined || value < min || value > max);
+
+  if (invalid('birthWeight', weight(formData), 0.3, 30)) {
+    fieldErrors.birthWeight = 'წონა კილოგრამებში ჩაწერეთ, მაგ. 3.2';
+  }
+  if (invalid('birthHeight', num(formData, 'birthHeight'), 20, 150)) {
+    fieldErrors.birthHeight = 'სიგრძე სანტიმეტრებში ჩაწერეთ, მაგ. 50';
+  }
 }
 
 /**
@@ -46,6 +59,7 @@ export async function createChild(
   if (!firstName) fieldErrors.firstName = 'შეიყვანეთ ბავშვის სახელი';
   if (!birthDate) fieldErrors.birthDate = 'მიუთითეთ დაბადების თარიღი';
   else if (new Date(birthDate) > new Date()) fieldErrors.birthDate = 'თარიღი მომავალშია';
+  checkMeasures(formData, fieldErrors);
 
   if (!(photo instanceof File) || photo.size === 0) {
     fieldErrors.photo = 'ბავშვის ფოტო სავალდებულოა';
@@ -63,7 +77,7 @@ export async function createChild(
       gender: text(formData, 'gender'),
       avatarAssetId: uploaded.assetId,
       gestationalWeek: num(formData, 'gestationalWeek'),
-      birthWeight: num(formData, 'birthWeight'),
+      birthWeight: weight(formData),
       birthHeight: num(formData, 'birthHeight'),
     });
   } catch (error) {
@@ -91,6 +105,7 @@ export async function updateChild(
   if (!firstName) fieldErrors.firstName = 'შეიყვანეთ ბავშვის სახელი';
   if (!birthDate) fieldErrors.birthDate = 'მიუთითეთ დაბადების თარიღი';
   else if (new Date(birthDate) > new Date()) fieldErrors.birthDate = 'თარიღი მომავალშია';
+  checkMeasures(formData, fieldErrors);
   if (Object.keys(fieldErrors).length) return { fieldErrors };
 
   try {
@@ -106,7 +121,7 @@ export async function updateChild(
       gender: text(formData, 'gender'),
       avatarAssetId,
       gestationalWeek: num(formData, 'gestationalWeek'),
-      birthWeight: num(formData, 'birthWeight'),
+      birthWeight: weight(formData),
       birthHeight: num(formData, 'birthHeight'),
     });
   } catch (error) {
