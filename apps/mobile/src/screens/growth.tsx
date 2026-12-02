@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { LockedScreen } from '@/components/LockedScreen';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import { SkyBackground } from '@/components/SkyBackground';
@@ -82,8 +82,8 @@ function Chart({ points, metric }: { points: GrowthPoint[]; metric: Metric }) {
 
       <Path d={path} stroke={colors.primaryText} strokeWidth={2.5} fill="none" />
 
-      {data.map((d) => (
-        <Circle key={`${d.x}-${d.y}`} cx={px(d.x)} cy={py(d.y)} r={4} fill={colors.primaryText} />
+      {data.map((d, i) => (
+        <Circle key={i} cx={px(d.x)} cy={py(d.y)} r={4} fill={colors.primaryText} />
       ))}
 
       <SvgText x={4} y={PADDING.top + 4} fontSize={10} fill={colors.textSecondary}>
@@ -105,18 +105,58 @@ function Chart({ points, metric }: { points: GrowthPoint[]; metric: Metric }) {
   );
 }
 
+/** გაზომვა ერთ ხაზად: „7.4 კგ · 65 სმ · თავი 42 სმ". */
+const describe = (point: GrowthPoint) =>
+  [
+    point.weightKg !== null && `${point.weightKg} კგ`,
+    point.heightCm !== null && `${point.heightCm} სმ`,
+    point.headCm !== null && `თავი ${point.headCm} სმ`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+const toNumber = (value: string) => (value ? Number(value.replace(',', '.')) : undefined);
+
 export default function GrowthScreen() {
   const role = useAuth((state) => state.user?.role);
   const isStaff = !!role && role !== 'PARENT';
   const allowed = useEntitlements((state) => state.can('growth_tracking')) || isStaff;
 
   const activeChild = useActiveChild();
-  const { points, loading, error, load, add } = useGrowth();
+  const { points, loading, error, load, add, remove } = useGrowth();
 
   const [metric, setMetric] = useState<Metric>('weightKg');
   const [weight, setWeight] = useState('');
   const [height, setHeight] = useState('');
-  const [editing, setEditing] = useState<'weight' | 'height' | null>(null);
+  const [head, setHead] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState<'weight' | 'height' | 'head' | null>(null);
+
+  const fields = {
+    weight: { label: 'წონა — კგ', value: weight, set: setWeight },
+    height: { label: 'სიმაღლე — სმ', value: height, set: setHeight },
+    head: { label: 'თავი — სმ', value: head, set: setHead },
+  };
+  const field = editing ? fields[editing] : null;
+
+  const confirmRemove = (point: GrowthPoint) => {
+    if (!activeChild) return;
+    Alert.alert(
+      'ნამდვილად გსურთ ამ მონაცემის წაშლა?',
+      `${point.measuredAt.slice(0, 10)} — ${describe(point)}\nწაშლილს ვეღარ აღადგენთ.`,
+      [
+        { text: 'გაუქმება', style: 'cancel' },
+        {
+          text: 'დიახ, წაშლა',
+          style: 'destructive',
+          onPress: () =>
+            void remove(activeChild.id, point.id).catch((e) =>
+              Alert.alert(e instanceof Error ? e.message : 'წაშლა ვერ მოხერხდა'),
+            ),
+        },
+      ],
+    );
+  };
 
   useEffect(() => {
     if (allowed && activeChild) void load(activeChild.id).catch(() => undefined);
@@ -188,20 +228,32 @@ export default function GrowthScreen() {
                   <Text style={styles.fieldLabel}>სიმაღლე (სმ)</Text>
                   <Text style={styles.fieldValue}>{height || '—'}</Text>
                 </Pressable>
+
+                <Pressable style={styles.field} onPress={() => setEditing('head')}>
+                  <Text style={styles.fieldLabel}>თავი (სმ)</Text>
+                  <Text style={styles.fieldValue}>{head || '—'}</Text>
+                </Pressable>
               </View>
 
               {!!error && <Text style={styles.error}>{error}</Text>}
 
               <Button
                 title="შენახვა"
-                disabled={!weight && !height}
-                onPress={() => {
-                  void add(activeChild.id, {
-                    weightKg: weight ? Number(weight.replace(',', '.')) : undefined,
-                    heightCm: height ? Number(height.replace(',', '.')) : undefined,
+                loading={saving}
+                disabled={!weight && !height && !head}
+                onPress={async () => {
+                  setSaving(true);
+                  const ok = await add(activeChild.id, {
+                    weightKg: toNumber(weight),
+                    heightCm: toNumber(height),
+                    headCm: toNumber(head),
                   });
+                  setSaving(false);
+                  // შეცდომისას შეყვანილი რჩება
+                  if (!ok) return;
                   setWeight('');
                   setHeight('');
+                  setHead('');
                 }}
               />
             </AuthCard>
@@ -209,14 +261,17 @@ export default function GrowthScreen() {
             {points.length > 0 && (
               <AuthCard style={styles.card}>
                 <Text style={styles.formTitle}>ისტორია</Text>
+                <Text style={styles.summaryMeta}>ინახება ბოლო 100 ჩანაწერი.</Text>
 
                 {[...points].reverse().map((point) => (
                   <View key={point.id} style={styles.historyRow}>
                     <Text style={styles.historyDate}>{point.measuredAt.slice(0, 10)}</Text>
                     <Text style={styles.historyValue}>
-                      {point.weightKg !== null && `${point.weightKg} კგ`}
-                      {point.heightCm !== null && ` · ${point.heightCm} სმ`}
+                      {describe(point)}
                     </Text>
+                    <Pressable onPress={() => confirmRemove(point)} hitSlop={10}>
+                      <Text style={styles.remove}>წაშლა</Text>
+                    </Pressable>
                   </View>
                 ))}
               </AuthCard>
@@ -227,9 +282,10 @@ export default function GrowthScreen() {
 
       <NumberPad
         visible={editing !== null}
-        label={editing === 'weight' ? 'წონა — კგ' : 'სიმაღლე — სმ'}
-        value={editing === 'weight' ? weight : height}
-        onChange={(next) => (editing === 'weight' ? setWeight(next) : setHeight(next))}
+        label={field?.label ?? ''}
+        value={field?.value ?? ''}
+        allowDecimal
+        onChange={(next) => field?.set(next)}
         onClose={() => setEditing(null)}
       />
     </SkyBackground>
@@ -290,11 +346,13 @@ const styles = themedStyles(() => StyleSheet.create({
 
   historyRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 6,
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
   historyDate: { ...typography.small, fontSize: 12, color: colors.textSecondary },
-  historyValue: { ...typography.small, fontSize: 12, color: colors.textPrimary },
+  historyValue: { ...typography.small, fontSize: 12, color: colors.textPrimary, flex: 1 },
+  remove: { ...typography.small, fontSize: 12, color: colors.danger },
 }));

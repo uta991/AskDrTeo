@@ -31,6 +31,10 @@ export async function addEntry(childId: string, formData: FormData): Promise<Gro
   const heightCm = number('heightCm');
   const headCm = number('headCm');
 
+  if ([weightKg, heightCm, headCm].some((value) => Number.isNaN(value))) {
+    return { error: 'ჩაწერეთ მხოლოდ რიცხვი, მაგ. 7.4' };
+  }
+
   if (!weightKg && !heightCm && !headCm) {
     return { error: 'შეიყვანეთ ერთი მაინც: წონა, სიმაღლე ან თავის გარშემოწერილობა' };
   }

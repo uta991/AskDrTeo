@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { addEntry, removeEntry, type GrowthPoint } from './actions';
 import type { ChildSummary } from '@/lib/children';
 import styles from './growth.module.css';
@@ -12,6 +12,75 @@ const METRICS: { key: Metric; label: string; unit: string }[] = [
   { key: 'heightCm', label: 'სიმაღლე', unit: 'სმ' },
   { key: 'headCm', label: 'თავის გარშემოწერილობა', unit: 'სმ' },
 ];
+
+/** გაზომვა ერთ ხაზად: „7.4 კგ · 65 სმ · თავი 42 სმ". */
+function describe(point: GrowthPoint): string {
+  return [
+    point.weightKg !== null && `${point.weightKg} კგ`,
+    point.heightCm !== null && `${point.heightCm} სმ`,
+    point.headCm !== null && `თავი ${point.headCm} სმ`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** წაშლის დადასტურება — მხოლოდ „დიახ, წაშლა" შლის. */
+function ConfirmDelete({
+  childId,
+  point,
+  onClose,
+}: {
+  childId: string;
+  point: GrowthPoint;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  useEffect(() => {
+    if (!ref.current?.open) ref.current?.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className={styles.dialog}
+      aria-labelledby="growth-delete-title"
+      onClose={onClose}
+      onCancel={(event) => pending && event.preventDefault()}
+    >
+      <h3 id="growth-delete-title" className={styles.dialogTitle}>
+        ნამდვილად გსურთ ამ მონაცემის წაშლა?
+      </h3>
+      <p className={styles.dialogText}>
+        {point.measuredAt.slice(0, 10)} — {describe(point)}
+      </p>
+      <p className={styles.dialogText}>წაშლილს ვეღარ აღადგენთ.</p>
+      {!!error && <p className={styles.error}>{error}</p>}
+      <div className={styles.dialogActions}>
+        <button type="button" className="btn btn-outline" disabled={pending} autoFocus onClick={() => ref.current?.close()}>
+          გაუქმება
+        </button>
+        <button
+          type="button"
+          className={`btn ${styles.dangerBtn}`}
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              setError(null);
+              const result = await removeEntry(childId, point.id);
+              if (result.error) setError(result.error);
+              else onClose();
+            })
+          }
+        >
+          {pending ? 'იშლება…' : 'დიახ, წაშლა'}
+        </button>
+      </div>
+    </dialog>
+  );
+}
 
 /** დღევანდელი თარიღი input[type=date]-ის ფორმატში. */
 function today(): string {
@@ -80,8 +149,8 @@ function Chart({ points, metric }: { points: GrowthPoint[]; metric: Metric }) {
 
         <path d={path} className={styles.line} />
 
-        {data.map((d) => (
-          <circle key={`${d.x}-${d.y}`} cx={px(d.x)} cy={py(d.y)} r={4} className={styles.dot} />
+        {data.map((d, i) => (
+          <circle key={i} cx={px(d.x)} cy={py(d.y)} r={4} className={styles.dot} />
         ))}
 
         <text x={pad.left} y={pad.top + 4} className={styles.tick}>
@@ -114,6 +183,7 @@ export function GrowthBoard({
   const [metric, setMetric] = useState<Metric>('weightKg');
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [toDelete, setToDelete] = useState<GrowthPoint | null>(null);
 
   const active = METRICS.find((m) => m.key === metric)!;
 
@@ -186,11 +256,16 @@ export function GrowthBoard({
 
       <form
         className={styles.form}
-        action={(formData) => {
+        onSubmit={(event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const formData = new FormData(form);
           setError(null);
           startTransition(async () => {
             const result = await addEntry(childId!, formData);
+            // შეცდომისას შეყვანილი ფორმაში რჩება
             if (result.error) setError(result.error);
+            else form.reset();
           });
         }}
       >
@@ -202,17 +277,17 @@ export function GrowthBoard({
 
           <label className={styles.field}>
             <span className={styles.fieldLabel}>წონა (კგ)</span>
-            <input type="number" step="0.01" name="weightKg" className={styles.input} />
+            <input inputMode="decimal" name="weightKg" className={styles.input} />
           </label>
 
           <label className={styles.field}>
             <span className={styles.fieldLabel}>სიმაღლე (სმ)</span>
-            <input type="number" step="0.1" name="heightCm" className={styles.input} />
+            <input inputMode="decimal" name="heightCm" className={styles.input} />
           </label>
 
           <label className={styles.field}>
             <span className={styles.fieldLabel}>თავი (სმ)</span>
-            <input type="number" step="0.1" name="headCm" className={styles.input} />
+            <input inputMode="decimal" name="headCm" className={styles.input} />
           </label>
         </div>
 
@@ -226,30 +301,29 @@ export function GrowthBoard({
       {points.length > 0 && (
         <div className={styles.history}>
           <h3 className={styles.historyTitle}>ისტორია</h3>
+          <p className={styles.historyNote}>ინახება ბოლო 100 ჩანაწერი.</p>
 
           {[...points].reverse().map((point) => (
             <div key={point.id} className={styles.historyRow}>
               <span className={styles.historyDate}>{point.measuredAt.slice(0, 10)}</span>
               <span className={styles.historyValues}>
-                {point.weightKg !== null && `${point.weightKg} კგ`}
-                {point.heightCm !== null && ` · ${point.heightCm} სმ`}
-                {point.headCm !== null && ` · თავი ${point.headCm} სმ`}
+                {describe(point)}
               </span>
 
               <button
                 type="button"
                 className={styles.removeLink}
-                onClick={() =>
-                  startTransition(async () => {
-                    await removeEntry(childId!, point.id);
-                  })
-                }
+                onClick={() => setToDelete(point)}
               >
                 წაშლა
               </button>
             </div>
           ))}
         </div>
+      )}
+
+      {!!toDelete && !!childId && (
+        <ConfirmDelete key={toDelete.id} childId={childId} point={toDelete} onClose={() => setToDelete(null)} />
       )}
     </div>
   );

@@ -15,7 +15,7 @@ interface GrowthState {
   loading: boolean;
   error: string | null;
   load: (childId: string) => Promise<void>;
-  add: (childId: string, entry: { weightKg?: number; heightCm?: number; headCm?: number }) => Promise<void>;
+  add: (childId: string, entry: { weightKg?: number; heightCm?: number; headCm?: number }) => Promise<boolean>;
   remove: (childId: string, entryId: string) => Promise<void>;
 }
 
@@ -43,14 +43,16 @@ export const useGrowth = create<GrowthState>((set, get) => ({
         method: 'POST',
         body: { measuredAt: new Date().toISOString(), ...entry },
       });
-      await get().load(childId);
     } catch (error) {
       set({ error: error instanceof Error ? error.message : 'შენახვა ვერ მოხერხდა' });
+      return false;
     }
+    await get().load(childId);
+    return true;
   },
 
   async remove(childId, entryId) {
-    await api(`/children/${childId}/growth/${entryId}`, { method: 'DELETE' }).catch(() => undefined);
+    await api(`/children/${childId}/growth/${entryId}`, { method: 'DELETE' });
     await get().load(childId);
   },
 }));

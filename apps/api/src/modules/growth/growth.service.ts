@@ -3,6 +3,9 @@ import { UserRole } from '@prisma/client';
 import { PrismaService } from '@/common/prisma/prisma.service';
 import { CreateGrowthEntryDto } from './dto/growth.dto';
 
+/** ერთ მშობელზე რამდენი ბოლო შენახული გაზომვა რჩება. */
+export const GROWTH_ENTRIES_PER_PARENT = 100;
+
 const STAFF_ROLES: UserRole[] = [UserRole.OPERATOR, UserRole.ADMIN, UserRole.SUPER_ADMIN];
 
 export interface GrowthPoint {
@@ -30,11 +33,11 @@ export class GrowthService {
 
     const entries = await this.prisma.growthEntry.findMany({
       where: { childId, deletedAt: null },
-      orderBy: { measuredAt: 'asc' },
-      take: 200,
+      orderBy: { measuredAt: 'desc' },
+      take: GROWTH_ENTRIES_PER_PARENT,
     });
 
-    return entries.map((entry) => ({
+    return entries.reverse().map((entry) => ({
       id: entry.id,
       measuredAt: entry.measuredAt,
       ageMonths: monthsBetween(child.birthDate, entry.measuredAt),
@@ -60,7 +63,7 @@ export class GrowthService {
       throw new BadRequestException('გაზომვის თარიღი მომავალშია');
     }
 
-    return this.prisma.growthEntry.create({
+    const entry = await this.prisma.growthEntry.create({
       data: {
         childId,
         measuredAt,
@@ -70,6 +73,26 @@ export class GrowthService {
         note: dto.note?.trim() || null,
       },
     });
+
+    await this.trim(child.parentId);
+    return entry;
+  }
+
+  /**
+   * ზღვარს გადაცილებული უძველესი ჩანაწერები იშლება. რიგი შენახვის
+   * დროითაა და არა გაზომვის თარიღით: უკან დათარიღებული ახალი ჩანაწერი
+   * შენახვისთანავე არ უნდა გაქრეს.
+   */
+  private async trim(parentId: string): Promise<void> {
+    const stale = await this.prisma.growthEntry.findMany({
+      where: { deletedAt: null, child: { parentId, deletedAt: null } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: GROWTH_ENTRIES_PER_PARENT,
+      select: { id: true },
+    });
+    if (stale.length) {
+      await this.prisma.growthEntry.deleteMany({ where: { id: { in: stale.map((e) => e.id) } } });
+    }
   }
 
   async remove(entryId: string, userId: string, role: UserRole) {
@@ -81,10 +104,8 @@ export class GrowthService {
 
     await this.assertAccess(entry.childId, userId, role);
 
-    await this.prisma.growthEntry.update({
-      where: { id: entryId },
-      data: { deletedAt: new Date() },
-    });
+    // ბოლომდე იშლება — შეცდომით ჩაწერილი მონაცემი არ გვჭირდება
+    await this.prisma.growthEntry.deleteMany({ where: { id: entryId } });
 
     return { message: 'ჩანაწერი წაშლილია', id: entryId };
   }
