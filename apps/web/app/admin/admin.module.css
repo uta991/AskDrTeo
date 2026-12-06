@@ -1234,3 +1234,50 @@ button.badgeOff {
   background: rgba(242, 212, 138, 0.3);
   font-size: 13px;
 }
+
+.concBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 6px;
+  padding: 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.concTitle {
+  font-size: 13px;
+}
+
+.concRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.concLabel {
+  width: 240px;
+}
+
+.concNumber {
+  width: 7ch;
+}
+
+.concNew {
+  border-color: var(--border);
+  border-style: dashed;
+}
+
+.concRow .removeRow {
+  margin-top: 0;
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+}
+
+.concRow .removeRow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}

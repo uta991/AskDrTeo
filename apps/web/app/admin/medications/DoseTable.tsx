@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { calculateDose, type CalculatorTexts, type Medication } from '@/lib/medications';
 import { saveMedication, type MedicationState } from './actions';
 import { toInput } from './medicationInput';
@@ -77,6 +77,162 @@ function EditCell({ value, onCommit }: { value: string; onCommit: (raw: string) 
   );
 }
 
+type Conc = Medication['concentrations'][number];
+
+/** არსებული კონცენტრაცია — ველები იცვლება, ✕ შლის. */
+function ConcRow({
+  item,
+  canRemove,
+  onChange,
+  onRemove,
+}: {
+  item: Conc;
+  canRemove: boolean;
+  onChange: (patch: Partial<Conc>) => void;
+  onRemove: () => void;
+}) {
+  const [mg, setMg] = useState(String(item.mg));
+  const [ml, setMl] = useState(String(item.ml));
+
+  // სტრიქონის წაშლისას ქვემოთ მყოფი ამ ადგილას გადმოდის
+  useEffect(() => setMg(String(item.mg)), [item.mg]);
+  useEffect(() => setMl(String(item.ml)), [item.ml]);
+
+  const commit = (raw: string, key: 'mg' | 'ml', reset: () => void) => {
+    const value = Number(raw.trim().replace(',', '.'));
+    if (!Number.isFinite(value) || value <= 0) return reset();
+    if (value === item[key]) return;
+    // აღწერაში ძველი რიცხვი ახლით იცვლება — „120 მგ" 125-ზე „125 მგ" ხდება,
+    // თორემ მშობელი ერთს წაიკითხავდა, კალკულატორი კი მეორეთი დათვლიდა
+    const unit = key === 'mg' ? 'მგ' : 'მლ';
+    const label = item.label.replace(new RegExp(`(^|[^\\d.,])${item[key]}(\\s*${unit})`), `$1${value}$2`);
+    onChange({ [key]: value, label });
+  };
+
+  return (
+    <div className={styles.concRow}>
+      <input
+        value={item.label}
+        aria-label="აღწერა"
+        onChange={(e) => onChange({ label: e.target.value })}
+        className={`${styles.cellInput} ${styles.concLabel}`}
+      />
+      <input
+        value={mg}
+        aria-label="მგ"
+        inputMode="decimal"
+        onChange={(e) => setMg(e.target.value)}
+        onBlur={() => commit(mg, 'mg', () => setMg(String(item.mg)))}
+        className={`${styles.cellInput} ${styles.concNumber}`}
+      />
+      <span className={styles.cellUnit}>მგ /</span>
+      <input
+        value={ml}
+        aria-label="მლ"
+        inputMode="decimal"
+        onChange={(e) => setMl(e.target.value)}
+        onBlur={() => commit(ml, 'ml', () => setMl(String(item.ml)))}
+        className={`${styles.cellInput} ${styles.concNumber}`}
+      />
+      <span className={styles.cellUnit}>მლ</span>
+      <button
+        type="button"
+        className={styles.removeRow}
+        title={canRemove ? 'წაშლა' : 'ბოლო კონცენტრაციას ვერ წაშლით'}
+        disabled={!canRemove}
+        onClick={onRemove}
+      >
+        ✕
+      </button>
+    </div>
+  );
+}
+
+/**
+ * კონცენტრაციები — რა იყიდება საქართველოში.
+ *
+ * რომელიც აქ აღარ იშოვება, იშლება; ახალი ემატება. მშობელი
+ * კალკულატორში მხოლოდ ამ სიიდან ირჩევს და მლ ზუსტად ამით ითვლება.
+ */
+function Concentrations({
+  items,
+  onChange,
+}: {
+  items: Medication['concentrations'];
+  onChange: (next: Medication['concentrations']) => void;
+}) {
+  const [mg, setMg] = useState('');
+  const [ml, setMl] = useState('');
+  const [label, setLabel] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const number = (raw: string) => {
+    const value = Number(raw.trim().replace(',', '.'));
+    return Number.isFinite(value) && value > 0 ? value : null;
+  };
+
+  const update = (index: number, patch: Partial<Medication['concentrations'][number]>) =>
+    onChange(items.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+
+  const add = () => {
+    const mgValue = number(mg);
+    const mlValue = number(ml);
+    if (!mgValue || !mlValue) return setError('ჩაწერეთ მგ და მლ, მაგ. 120 და 5');
+    const finalLabel = label.trim() || `${mgValue} მგ / ${mlValue} მლ`;
+    if (items.some((c) => c.label === finalLabel)) return setError('ასეთი უკვე არის');
+    onChange([...items, { label: finalLabel, mg: mgValue, ml: mlValue }]);
+    setMg('');
+    setMl('');
+    setLabel('');
+    setError(null);
+  };
+
+  return (
+    <div className={styles.concBox}>
+      <strong className={styles.concTitle}>კონცენტრაციები — რაც საქართველოში იყიდება</strong>
+      {items.map((c, index) => (
+        <ConcRow
+          key={index}
+          item={c}
+          canRemove={items.length > 1}
+          onChange={(patch) => update(index, patch)}
+          onRemove={() => onChange(items.filter((_, i) => i !== index))}
+        />
+      ))}
+
+      <div className={styles.concRow}>
+        <input
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          placeholder={`ახალი, მაგ. სიროფი ${mg || '120'} მგ / ${ml || '5'} მლ`}
+          className={`${styles.cellInput} ${styles.concLabel} ${styles.concNew}`}
+        />
+        <input
+          value={mg}
+          onChange={(e) => setMg(e.target.value)}
+          placeholder="მგ"
+          inputMode="decimal"
+          className={`${styles.cellInput} ${styles.concNumber} ${styles.concNew}`}
+        />
+        <span className={styles.cellUnit}>მგ /</span>
+        <input
+          value={ml}
+          onChange={(e) => setMl(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && add()}
+          placeholder="მლ"
+          inputMode="decimal"
+          className={`${styles.cellInput} ${styles.concNumber} ${styles.concNew}`}
+        />
+        <span className={styles.cellUnit}>მლ</span>
+        <button type="button" className={styles.addRow} onClick={add}>
+          + დამატება
+        </button>
+      </div>
+      {!!error && <span className={styles.fieldError}>{error}</span>}
+    </div>
+  );
+}
+
 /** რა შეიცვალა ფორმულაში — ადმინი შენახვამდე ხედავს. */
 function changes(before: Medication, after: Medication): string[] {
   const list: string[] = [];
@@ -95,6 +251,16 @@ function changes(before: Medication, after: Medication): string[] {
     );
   }
   if (before.maxDailyMg !== after.maxDailyMg) list.push(`დღეში მაქს.: ${before.maxDailyMg} → ${after.maxDailyMg} მგ`);
+  const label = (c: { label: string }) => c.label;
+  const was = before.concentrations.map(label);
+  const now = after.concentrations.map(label);
+  const removed = was.filter((l) => !now.includes(l));
+  const added = now.filter((l) => !was.includes(l));
+  if (removed.length) list.push(`წაიშალა: ${removed.join(', ')}`);
+  if (added.length) list.push(`დაემატა: ${added.join(', ')}`);
+  if (!removed.length && !added.length && JSON.stringify(before.concentrations) !== JSON.stringify(after.concentrations)) {
+    list.push('კონცენტრაციები შეიცვალა');
+  }
   return list;
 }
 
@@ -155,6 +321,14 @@ export function DoseTable({ medication, texts }: { medication: Medication; texts
           />
         </label>
       </div>
+      <Concentrations
+        items={draft.concentrations}
+        onChange={(next) => {
+          setState({});
+          setDraft((prev) => ({ ...prev, concentrations: next }));
+        }}
+      />
+
       <p className={styles.miniLabel}>
         რიცხვზე დაჭერით შეცვლით — ფორმულა შესაბამისად შეიცვლება და მთელი ცხრილი თავიდან დაითვლება.
       </p>
@@ -177,7 +351,7 @@ export function DoseTable({ medication, texts }: { medication: Medication; texts
                   })
                 }
               >
-                {pending ? 'ინახება…' : 'ფორმულის შენახვა'}
+                {pending ? 'ინახება…' : 'ცვლილების შენახვა'}
               </button>
               <button
                 type="button"
