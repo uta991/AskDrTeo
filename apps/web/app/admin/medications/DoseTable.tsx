@@ -642,15 +642,17 @@ export function DoseTable({ medication, texts }: { medication: Medication; texts
                   })}
                   <td className={styles.doseDaily}>
                     <EditCell
-                      value={`${first.dosesPerDay}-ჯერ`}
+                      value={`${first.dosesPerDayText}-ჯერ`}
                       onCommit={(raw) => {
-                        const times = Number(raw.replace(/[^\d]/g, ''));
-                        if (!times || times > 24 || 24 % times) return 'დღეში: 1, 2, 3, 4, 6, 8, 12 ან 24-ჯერ';
+                        const parsed = parseRange(raw.replace(/[^\d.,–—-]/g, ''));
+                        if (!parsed || parsed.some((t) => !Number.isInteger(t) || t > 24 || 24 % t)) {
+                          return 'დღეში: 1, 2, 3, 4, 6, 8, 12 ან 24-ჯერ (ან 3–4)';
+                        }
                         setState({});
                         setDraft((prev) => ({
                           ...prev,
-                          intervalHoursMin: 24 / times,
-                          intervalHoursMax: 24 / times,
+                          intervalHoursMin: 24 / parsed[1],
+                          intervalHoursMax: 24 / parsed[0],
                         }));
                         return null;
                       }}

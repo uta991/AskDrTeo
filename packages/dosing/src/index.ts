@@ -141,8 +141,12 @@ export interface DoseResult {
   singleMlMin?: number;
   singleMlMax?: number;
   dailyMaxMg: number;
-  /** რამდენჯერ შეიძლება მიღება 24 საათში */
+  /** მაქსიმუმ რამდენჯერ შეიძლება მიღება 24 საათში (უმოკლესი ინტერვალით) */
   dosesPerDay: number;
+  /** მინიმუმ რამდენჯერ — უგრძესი ინტერვალით. 6–8 სთ → 3, 6 სთ → 4 */
+  dosesPerDayMin: number;
+  /** ეკრანისთვის: „4" ან „3–4" */
+  dosesPerDayText: string;
   /** ლიმიტმა შეზღუდა თუ არა ერთჯერადი დოზა */
   cappedBySingleLimit: boolean;
   /** ასაკობრივი საფეხური, თუ დოზა ასეა განსაზღვრული */
@@ -183,9 +187,12 @@ export function calculateDose(
 
   const warnings: string[] = [];
 
-  // მიღებების რაოდენობა უფრო იშვიათი ინტერვალით — ასე დღიური ჯამი
-  // ვერ გადააჭარბებს ლიმიტს
-  const dosesPerDay = Math.max(1, Math.floor(24 / medication.intervalHoursMax));
+  // ყოველ 6–8 საათში = დღეში 3–4-ჯერ. ერთჯერადი ზღვარი უხშირესი
+  // მიღებით ითვლება — 4-ჯერ მიცემის შემთხვევაშიც დღიური ჯამი ლიმიტს ვერ გასცდება
+  const dosesPerDay = Math.max(1, Math.floor(24 / medication.intervalHoursMin));
+  const dosesPerDayMin = Math.max(1, Math.floor(24 / medication.intervalHoursMax));
+  const dosesPerDayText =
+    dosesPerDayMin === dosesPerDay ? String(dosesPerDay) : `${dosesPerDayMin}–${dosesPerDay}`;
   const maxSingleMg = medication.maxDailyMg / dosesPerDay;
 
   let bandLabel: string | undefined;
@@ -217,6 +224,8 @@ export function calculateDose(
     singleMgMax: round(singleMgMax),
     dailyMaxMg: medication.maxDailyMg,
     dosesPerDay,
+    dosesPerDayMin,
+    dosesPerDayText,
     cappedBySingleLimit,
     bandLabel,
     warnings,

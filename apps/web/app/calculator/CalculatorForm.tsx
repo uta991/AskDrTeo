@@ -290,7 +290,7 @@ export function CalculatorForm({
               <div>
                 <dt>{texts.dailyMaxLabel}</dt>
                 <dd>
-                  {dose.dosesPerDay} მიღება · {dose.dailyMaxMg} მგ
+                  {dose.dosesPerDayText} მიღება · {dose.dailyMaxMg} მგ
                 </dd>
               </div>
               {!!dose.bandLabel && (

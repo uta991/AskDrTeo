@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import {
   calculateDose,
   concentrationLabel,
@@ -104,6 +104,39 @@ export function MedicationForm({
   const [mgPerKgMax, setMgPerKgMax] = useState(str(medication?.mgPerKgMax));
   const [intervalMin, setIntervalMin] = useState(str(medication?.intervalHoursMin));
   const [intervalMax, setIntervalMax] = useState(str(medication?.intervalHoursMax));
+
+  // დღეში რამდენჯერ — ინტერვალთან მიბმული: 3-ჯერ = ყოველ 8 საათში
+  const timesFromInterval = (min: string, max: string) => {
+    const a = num(min);
+    const b = num(max) ?? a;
+    if (!a || !b) return '';
+    const most = Math.floor(24 / a);
+    const least = Math.max(1, Math.floor(24 / b));
+    return most === least ? String(most) : `${least}–${most}`;
+  };
+  const [times, setTimes] = useState(timesFromInterval(intervalMin, intervalMax));
+  const [timesError, setTimesError] = useState<string | undefined>();
+  useEffect(() => {
+    // საათები ხელით შეიცვალა — „დღეში" მიჰყვება
+    const next = timesFromInterval(intervalMin, intervalMax);
+    if (next) {
+      setTimes(next);
+      setTimesError(undefined);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intervalMin, intervalMax]);
+
+  const changeTimes = (raw: string) => {
+    setTimes(raw);
+    if (!raw.trim()) return setTimesError(undefined);
+    const parts = raw.replace(/,/g, '.').split(/\s*[–—-]\s*/).map((p) => Number(p.trim()));
+    const ok = parts.length <= 2 && parts.every((n) => [1, 2, 3, 4, 6, 8, 12, 24].includes(n));
+    if (!ok) return setTimesError('დღეში: 1, 2, 3, 4, 6, 8, 12 ან 24-ჯერ (ან დიაპაზონი, მაგ. 3–4)');
+    setTimesError(undefined);
+    const [least, most = least] = [...parts].sort((x, y) => x - y);
+    setIntervalMin(String(24 / most));
+    setIntervalMax(most === least ? '' : String(24 / least));
+  };
   const [maxDailyMg, setMaxDailyMg] = useState(str(medication?.maxDailyMg));
   const [minAgeMonths, setMinAgeMonths] = useState(str(medication?.minAgeMonths ?? 0));
   const [minWeightKg, setMinWeightKg] = useState(str(medication?.minWeightKg ?? 0));
@@ -408,7 +441,15 @@ export function MedicationForm({
 
       <div className={styles.formRow3}>
         <Field
-          label="ინტერვალი — საათი"
+          label="დღეში რამდენჯერ"
+          hint="მაგ. 3 ან 3–4 — საათები თავისით ჩაიწერება"
+          value={times}
+          onChange={changeTimes}
+          placeholder="3"
+          error={timesError}
+        />
+        <Field
+          label="ანუ ყოველ რამდენ საათში"
           value={intervalMin}
           onChange={setIntervalMin}
           placeholder="6"
@@ -416,7 +457,7 @@ export function MedicationForm({
           error={errors.intervalMin}
         />
         <Field
-          label="ინტერვალი — მაქს. (თუ დიაპაზონია)"
+          label="საათი — მაქს. (თუ დიაპაზონია)"
           value={intervalMax}
           onChange={setIntervalMax}
           placeholder={intervalMin || '8'}
@@ -486,7 +527,7 @@ export function MedicationForm({
             <strong>{label}:</strong>{' '}
             {'blocked' in result
               ? result.blocked
-              : `${range(result.singleMlMin ?? 0, result.singleMlMax ?? 0, 'მლ')} (${range(result.singleMgMin, result.singleMgMax, 'მგ')}), დღეში ${result.dosesPerDay}-ჯერ`}
+              : `${range(result.singleMlMin ?? 0, result.singleMlMax ?? 0, 'მლ')} (${range(result.singleMgMin, result.singleMgMax, 'მგ')}), დღეში ${result.dosesPerDayText}-ჯერ`}
             {!('blocked' in result) && result.warnings.map((w) => (
               <span key={w} className={styles.testWarn}> {w}</span>
             ))}

@@ -121,7 +121,7 @@ export function ConclusionForm({
 
     const line =
       `${item.name} — ${round(item.dose.singleMgMin)}–${round(item.dose.singleMgMax)} მგ${ml}, `
-      + `დღეში ${item.dose.dosesPerDay}-ჯერ`
+      + `დღეში ${item.dose.dosesPerDayText ?? item.dose.dosesPerDay}-ჯერ`
       + (item.note ? `, ${item.note}` : '')
       + '.';
 
@@ -265,7 +265,7 @@ export function ConclusionForm({
               <span>
                 {item.dose
                   ? `${round(item.dose.singleMgMin)}–${round(item.dose.singleMgMax)} მგ · `
-                    + `დღეში ${item.dose.dosesPerDay}-ჯერ`
+                    + `დღეში ${item.dose.dosesPerDayText ?? item.dose.dosesPerDay}-ჯერ`
                   : item.blocked}
               </span>
             </button>

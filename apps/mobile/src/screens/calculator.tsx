@@ -201,7 +201,7 @@ export function CalculatorTab() {
                     />
                     <Fact
                       label="დღეში მაქსიმუმ"
-                      value={`${dose.dosesPerDay} მიღება · ${dose.dailyMaxMg} მგ`}
+                      value={`${dose.dosesPerDayText} მიღება · ${dose.dailyMaxMg} მგ`}
                     />
                     {!!dose.bandLabel && (
                       <Fact label="ასაკობრივი საფეხური" value={dose.bandLabel} />

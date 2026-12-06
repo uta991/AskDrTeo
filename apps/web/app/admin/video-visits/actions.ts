@@ -124,6 +124,7 @@ export interface DoseItem {
     singleMlMin?: number;
     singleMlMax?: number;
     dosesPerDay: number;
+    dosesPerDayText?: string;
   } | null;
   blocked: string | null;
   concentration: string | null;
