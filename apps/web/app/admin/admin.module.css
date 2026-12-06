@@ -1192,3 +1192,45 @@ button.badgeOff {
   line-height: 1.45;
   color: var(--text-secondary);
 }
+
+.doseCell {
+  background: none;
+  border: 1.5px dashed transparent;
+  border-radius: 6px;
+  padding: 1px 4px;
+  font: inherit;
+  color: inherit;
+  cursor: text;
+}
+
+.doseCell:hover {
+  border-color: var(--border);
+}
+
+.doseEdit {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.doseInput {
+  width: 9ch;
+  border-color: var(--primary);
+  background: var(--surface);
+}
+
+.doseDaily {
+  white-space: nowrap;
+}
+
+.doseSaveBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  background: rgba(242, 212, 138, 0.3);
+  font-size: 13px;
+}

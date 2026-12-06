@@ -4,6 +4,7 @@ import { Fragment, type MouseEvent, useActionState, useState, useTransition } fr
 import { searchMedications, type CalculatorTexts, type Medication } from '@/lib/medications';
 import { deleteMedication, saveMedication, setMedicationActive, type MedicationState } from './actions';
 import { DoseTable } from './DoseTable';
+import { toInput } from './medicationInput';
 import { MedicationForm } from './MedicationForm';
 import styles from '../admin.module.css';
 
@@ -15,26 +16,6 @@ function rule(m: Medication): string {
   return (m.ageBands ?? []).map((b) => `${b.untilMonths} თვემდე: ${b.mg} მგ`).join('; ') || '—';
 }
 
-/** სერვერის მოთხოვნა სრულ ჩანაწერს ითხოვს — ცხრილიდან ჩართვა/გამორთვისთვის. */
-function toInput(m: Medication) {
-  return {
-    id: m.id,
-    slug: m.slug,
-    name: m.name,
-    dosingType: m.dosingType,
-    mgPerKgMin: m.mgPerKgMin ?? undefined,
-    mgPerKgMax: m.mgPerKgMax ?? undefined,
-    ageBands: m.ageBands ?? undefined,
-    intervalHoursMin: m.intervalHoursMin,
-    intervalHoursMax: m.intervalHoursMax,
-    maxDailyMg: m.maxDailyMg,
-    minAgeMonths: m.minAgeMonths,
-    minWeightKg: m.minWeightKg,
-    concentrations: m.concentrations,
-    note: m.note ?? undefined,
-    sortOrder: m.sortOrder ?? 0,
-  };
-}
 
 function Details({ medication, texts }: { medication: Medication; texts: CalculatorTexts }) {
   const [deleteState, deleteAction, deleting] = useActionState<MedicationState, FormData>(deleteMedication, {});
@@ -77,7 +58,7 @@ function Details({ medication, texts }: { medication: Medication; texts: Calcula
       <h4 className={styles.medDetailsTitle}>სრული რედაქტირება — კონცენტრაციები და ასაკობრივი დოზები</h4>
       <MedicationForm key={JSON.stringify(medication)} medication={medication} />
 
-      <DoseTable medication={medication} texts={texts} />
+      <DoseTable key={JSON.stringify(medication)} medication={medication} texts={texts} />
     </div>
   );
 }
