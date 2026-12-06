@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/features/auth/auth.store';
 import { useEntitlements } from '@/features/entitlements/entitlements.store';
 import { useMedications } from '@/features/medications/medications.store';
-import { calculateDose } from '@/features/medications/dose';
+import { calculateDose, searchMedications } from '@/features/medications/dose';
 
 /** წლები და თვეები ერთ რიცხვში — ცნობარი თვეებში ითვლის. */
 function toMonths(years: string, months: string): number {
@@ -203,7 +203,14 @@ export function CalculatorTab() {
       <SelectSheet
         visible={picking === 'medication'}
         title="აირჩიეთ წამალი"
-        searchPlaceholder="წამლის ძებნა"
+        searchPlaceholder="ჩაწერეთ წამლის სახელი"
+        alwaysSearch
+        search={(options, query) =>
+          searchMedications(
+            options.map((o) => ({ ...o, name: o.label, slug: o.key })),
+            query,
+          )
+        }
         selectedKey={medication?.slug}
         options={medications.map((med) => ({
           key: med.slug,

@@ -249,3 +249,47 @@
   display: flex;
   justify-content: center;
 }
+
+.combo {
+  position: relative;
+}
+
+.combo .input {
+  width: 100%;
+}
+
+.suggestions {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.suggestion,
+.suggestionActive {
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.suggestionActive {
+  background: var(--surface-muted);
+  font-weight: 600;
+}
+
+.noMatch {
+  padding: 10px 12px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}

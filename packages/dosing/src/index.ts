@@ -149,3 +149,60 @@ function round(value: number, digits = 1): number {
   const factor = 10 ** digits;
   return Math.round(value * factor) / factor;
 }
+
+// ─── ძებნა და იდენტიფიკატორი ──────────────────────────────────────
+
+const GEORGIAN_TO_LATIN: Record<string, string> = {
+  ა: 'a', ბ: 'b', გ: 'g', დ: 'd', ე: 'e', ვ: 'v', ზ: 'z', თ: 't', ი: 'i', კ: 'k',
+  ლ: 'l', მ: 'm', ნ: 'n', ო: 'o', პ: 'p', ჟ: 'zh', რ: 'r', ს: 's', ტ: 't', უ: 'u',
+  ფ: 'p', ქ: 'k', ღ: 'gh', ყ: 'k', შ: 'sh', ჩ: 'ch', ც: 'ts', ძ: 'dz', წ: 'ts',
+  ჭ: 'ch', ხ: 'kh', ჯ: 'j', ჰ: 'h',
+};
+
+/** ქართული ასოები ლათინურად: „პარაცეტამოლი" → „paratsetamoli". */
+export function toLatin(text: string): string {
+  return [...text.toLowerCase()].map((ch) => GEORGIAN_TO_LATIN[ch] ?? ch).join('');
+}
+
+/** ლათინური, ციფრები და ტირე — ბმულისა და იდენტიფიკატორისთვის. */
+export function slugify(name: string): string {
+  return toLatin(name)
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+}
+
+const squash = (text: string) => toLatin(text).replace(/[^a-z0-9]/g, '');
+
+/**
+ * ემთხვევა თუ არა წამალი ჩაწერილს.
+ *
+ * მშობელი სახელს როგორც მოუვა, ისე წერს — ქართულად, ლათინურად,
+ * ნაწილობრივ. ამიტომ ორივე მხარე ლათინურად გადაგვყავს და ვადარებთ
+ * სახელსაც და იდენტიფიკატორსაც („parac" → პარაცეტამოლი).
+ */
+export function matchesMedication(
+  medication: Pick<Medication, 'name' | 'slug'>,
+  query: string,
+): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  if (medication.name.toLowerCase().includes(q)) return true;
+
+  const needle = squash(q);
+  if (!needle) return false;
+  return squash(medication.name).includes(needle) || squash(medication.slug).includes(needle);
+}
+
+/** ძებნის შედეგი: ჯერ ისინი, რომელთა სახელიც ჩაწერილით იწყება. */
+export function searchMedications<T extends Pick<Medication, 'name' | 'slug'>>(
+  medications: T[],
+  query: string,
+): T[] {
+  const q = query.trim().toLowerCase();
+  const found = medications.filter((m) => matchesMedication(m, q));
+  if (!q) return found;
+  const starts = (m: T) =>
+    m.name.toLowerCase().startsWith(q) || toLatin(m.name).startsWith(toLatin(q)) || m.slug.startsWith(q);
+  return [...found.filter(starts), ...found.filter((m) => !starts(m))];
+}

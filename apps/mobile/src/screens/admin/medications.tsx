@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/Input';
 import { colors, radius, spacing, typography, themedStyles } from '@/theme';
 import { api } from '@/api/client';
 import { useMedications, type Medication } from '@/features/medications/medications.store';
+import { searchMedications } from '@/features/medications/dose';
 
 /** `აღწერა | მგ | მლ` ხაზები — ერთი ველი, რამდენიმე ჩანაწერი. */
 function parseRows<T>(raw: string, build: (parts: string[]) => T | null): T[] {
@@ -49,6 +50,11 @@ export function MedicationsSection() {
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
+  // სია დაკეცილია — ცნობარი იზრდება და პროფილს მთლიანად იკავებდა
+  const [listOpen, setListOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const searching = !!query.trim();
+  const shown = searchMedications(medications, query);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -167,7 +173,20 @@ export function MedicationsSection() {
         კალკულატორი ზუსტად ამ მონაცემებით ითვლის — შეყვანამდე გადაამოწმეთ.
       </Text>
 
-      {medications.map((med) => {
+      <Pressable onPress={() => setListOpen(!listOpen)} style={styles.listToggle}>
+        <Text style={styles.listToggleText}>ყველა წამალი ({medications.length})</Text>
+        <Icon
+          name={listOpen || searching ? 'chevron-down' : 'chevron-right'}
+          size={18}
+          color={colors.textMuted}
+        />
+      </Pressable>
+
+      <Input placeholder="წამლის ძებნა" value={query} onChangeText={setQuery} autoCorrect={false} />
+
+      {(listOpen || searching) && !shown.length && <Text style={styles.hint}>ვერაფერი მოიძებნა.</Text>}
+
+      {(listOpen || searching ? shown : []).map((med) => {
         const expanded = openId === med.id;
         const dose =
           med.dosingType === 'PER_KG'
@@ -367,6 +386,18 @@ export function MedicationsSection() {
 }
 
 const styles = themedStyles(() => StyleSheet.create({
+  listToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.surface,
+  },
+  listToggleText: { ...typography.bodyMedium, color: colors.textPrimary },
   wrapper: { marginTop: spacing.lg },
   title: { ...typography.h3, color: colors.textPrimary },
   hint: { ...typography.small, color: colors.textMuted, marginBottom: spacing.sm },

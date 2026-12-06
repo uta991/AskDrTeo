@@ -24,6 +24,8 @@ export function SelectSheet({
   options,
   selectedKey,
   searchPlaceholder = 'ძებნა',
+  alwaysSearch = false,
+  search,
   onSelect,
   onClose,
 }: {
@@ -32,21 +34,26 @@ export function SelectSheet({
   options: SelectOption[];
   selectedKey?: string;
   searchPlaceholder?: string;
+  /** ძებნის ველი ვარიანტების რაოდენობის მიუხედავად */
+  alwaysSearch?: boolean;
+  /** საკუთარი ძებნა — მაგ. ქართულ-ლათინური, დალაგებით */
+  search?: (options: SelectOption[], query: string) => SelectOption[];
   onSelect: (key: string) => void;
   onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
 
-  const showSearch = options.length > 5;
+  const showSearch = alwaysSearch || options.length > 5;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return options;
+    if (search) return search(options, query);
     return options.filter(
       (o) => o.label.toLowerCase().includes(q) || o.detail?.toLowerCase().includes(q),
     );
-  }, [options, query]);
+  }, [options, query, search]);
 
   const close = () => {
     setQuery('');

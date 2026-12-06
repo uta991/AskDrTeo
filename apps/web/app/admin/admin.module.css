@@ -814,3 +814,134 @@
     padding: 12px 16px;
   }
 }
+
+/* ── წამლების ცნობარი ─────────────────────────────── */
+
+.medForm {
+  max-width: 720px;
+}
+
+.formRow3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rowsBox,
+.testBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.testBox {
+  border-style: dashed;
+  background: var(--surface-muted);
+}
+
+.rowItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 8px;
+}
+
+.rowItem > .fieldError {
+  grid-column: 1 / -1;
+}
+
+.rowFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2fr;
+  gap: 8px;
+}
+
+.removeRow {
+  margin-top: 22px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+}
+
+.removeRow:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.addRow {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary-text);
+  cursor: pointer;
+}
+
+.fieldError {
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.inputInvalid {
+  border-color: var(--danger);
+}
+
+.testLine {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.testWarn {
+  color: #8a5a00;
+}
+
+.medList {
+  margin-top: 20px;
+}
+
+.medListBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.medListToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex: 1 1 260px;
+  height: 48px;
+  padding: 0 18px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.medSearch {
+  flex: 1 1 220px;
+}
+
+@media (max-width: 600px) {
+  .formRow3,
+  .rowFields {
+    grid-template-columns: 1fr;
+  }
+}

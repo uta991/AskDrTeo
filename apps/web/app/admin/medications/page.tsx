@@ -3,7 +3,7 @@ import { apiFetch, getSessionUser } from '@/lib/session';
 import type { Medication } from '@/lib/medications';
 import { AdminNav } from '../AdminNav';
 import { AddMedication } from './AddMedication';
-import { MedicationRow } from './MedicationRow';
+import { MedicationList } from './MedicationList';
 import styles from '../admin.module.css';
 
 export const metadata = { title: 'წამლების ცნობარი — AskDrTeo' };
@@ -32,11 +32,7 @@ export default async function AdminMedicationsPage() {
 
         <AddMedication />
 
-        <div className={styles.userList}>
-          {(medications ?? []).map((medication) => (
-            <MedicationRow key={medication.id} medication={medication} />
-          ))}
-        </div>
+        <MedicationList medications={medications ?? []} />
       </div>
     </main>
   );

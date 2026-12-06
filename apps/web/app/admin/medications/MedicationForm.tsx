@@ -1,41 +1,73 @@
 'use client';
 
-import { useActionState, useState } from 'react';
-import { useFormStatus } from 'react-dom';
-import type { Medication } from '@/lib/medications';
-import { saveMedication, type MedicationState } from './actions';
+import { useMemo, useState, useTransition } from 'react';
+import { calculateDose, type Medication } from '@/lib/medications';
+import { saveMedication, type MedicationInput, type MedicationState } from './actions';
 import styles from '../admin.module.css';
 
-function Submit({ editing }: { editing: boolean }) {
-  const { pending } = useFormStatus();
+/** რიცხვი ტექსტიდან; მძიმეც მიიღება. ცარიელი ან არასწორი — undefined. */
+function num(value: string): number | undefined {
+  const raw = value.trim().replace(',', '.');
+  if (!raw) return undefined;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
 
-  return (
-    <button type="submit" className="btn btn-primary" disabled={pending}>
-      {pending ? 'ინახება…' : editing ? 'შენახვა' : 'დამატება'}
-    </button>
-  );
+const str = (value: number | null | undefined) => (value === null || value === undefined ? '' : String(value));
+
+interface ConcRow {
+  label: string;
+  mg: string;
+  ml: string;
+}
+
+interface BandRow {
+  label: string;
+  untilMonths: string;
+  mg: string;
+}
+
+/** აღწერა, თუ ადმინმა არ ჩაწერა: „120 მგ / 5 მლ". */
+const autoLabel = (row: ConcRow) => `${row.mg || '?'} მგ / ${row.ml || '?'} მლ`;
+
+/** „30 თვე" → „2 წელი 6 თვე" — ადმინს თვეებში თვლა არ უნდა მოუწიოს. */
+function monthsInWords(value: string): string {
+  const months = num(value);
+  if (!months || months < 1) return '';
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  return [years ? `${years} წელი` : '', rest ? `${rest} თვე` : ''].filter(Boolean).join(' ');
 }
 
 function Field({
-  name,
   label,
   hint,
-  defaultValue,
-  ...rest
+  value,
+  onChange,
+  placeholder,
+  inputMode = 'decimal',
+  error,
 }: {
-  name: string;
   label: string;
   hint?: string;
-  defaultValue?: string | number;
+  value: string;
+  onChange: (next: string) => void;
   placeholder?: string;
-  inputMode?: 'decimal' | 'numeric';
-  required?: boolean;
+  inputMode?: 'decimal' | 'numeric' | 'text';
+  error?: string;
 }) {
   return (
     <label className={styles.miniField}>
       <span className={styles.miniLabel}>{label}</span>
-      <input name={name} defaultValue={defaultValue} className={styles.input} {...rest} />
-      {!!hint && <span className={styles.miniLabel}>{hint}</span>}
+      <input
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        inputMode={inputMode}
+        className={`${styles.input} ${error ? styles.inputInvalid : ''}`}
+      />
+      {!!error && <span className={styles.fieldError}>{error}</span>}
+      {!error && !!hint && <span className={styles.miniLabel}>{hint}</span>}
     </label>
   );
 }
@@ -43,9 +75,9 @@ function Field({
 /**
  * წამლის ფორმა.
  *
- * კონცენტრაციები და ასაკობრივი საფეხურები ტექსტის ველშია, თითო
- * ხაზზე ერთი ჩანაწერი: ცვალებადი რაოდენობის ველების დინამიური
- * დამატება ფორმას გაცილებით რთულს გახდიდა, სარგებელი კი მცირეა.
+ * კონცენტრაციები და ასაკობრივი საფეხურები ცალკე ველებითაა, „+ დამატება"
+ * ღილაკით. ბოლოში სატესტო გამოთვლაა — ადმინი შენახვამდე ხედავს, რამდენ
+ * მლ-ს მისცემს კალკულატორი მშობელს, და შეცდომა იქვე ჩანს.
  */
 export function MedicationForm({
   medication,
@@ -54,171 +86,375 @@ export function MedicationForm({
   medication?: Medication;
   onDone?: () => void;
 }) {
-  const [state, formAction] = useActionState<MedicationState, FormData>(saveMedication, {});
-  const [dosingType, setDosingType] = useState(medication?.dosingType ?? 'PER_KG');
+  const [pending, start] = useTransition();
+  const [state, setState] = useState<MedicationState>({});
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const concentrationsText = (medication?.concentrations ?? [])
-    .map((c) => `${c.label} | ${c.mg} | ${c.ml}`)
-    .join('\n');
+  const [name, setName] = useState(medication?.name ?? '');
+  const [dosingType, setDosingType] = useState<'PER_KG' | 'BY_AGE'>(medication?.dosingType ?? 'PER_KG');
+  const [mgPerKgMin, setMgPerKgMin] = useState(str(medication?.mgPerKgMin));
+  const [mgPerKgMax, setMgPerKgMax] = useState(str(medication?.mgPerKgMax));
+  const [intervalMin, setIntervalMin] = useState(str(medication?.intervalHoursMin));
+  const [intervalMax, setIntervalMax] = useState(str(medication?.intervalHoursMax));
+  const [maxDailyMg, setMaxDailyMg] = useState(str(medication?.maxDailyMg));
+  const [minAgeMonths, setMinAgeMonths] = useState(str(medication?.minAgeMonths ?? 0));
+  const [minWeightKg, setMinWeightKg] = useState(str(medication?.minWeightKg ?? 0));
+  const [sortOrder, setSortOrder] = useState(str(medication?.sortOrder ?? 0));
+  const [note, setNote] = useState(medication?.note ?? '');
 
-  const bandsText = (medication?.ageBands ?? [])
-    .map((b) => `${b.label} | ${b.untilMonths} | ${b.mg}`)
-    .join('\n');
+  const [concs, setConcs] = useState<ConcRow[]>(
+    medication?.concentrations.length
+      ? medication.concentrations.map((c) => ({ label: c.label, mg: String(c.mg), ml: String(c.ml) }))
+      : [{ label: '', mg: '', ml: '' }],
+  );
+  const [bands, setBands] = useState<BandRow[]>(
+    medication?.ageBands?.length
+      ? medication.ageBands.map((b) => ({ label: b.label, untilMonths: String(b.untilMonths), mg: String(b.mg) }))
+      : [{ label: '', untilMonths: '', mg: '' }],
+  );
+
+  const [testWeight, setTestWeight] = useState('');
+  const [testMonths, setTestMonths] = useState('');
+
+  const updateConc = (index: number, patch: Partial<ConcRow>) =>
+    setConcs((rows) => rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  const updateBand = (index: number, patch: Partial<BandRow>) =>
+    setBands((rows) => rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+
+  /** ფორმიდან ცნობარის ჩანაწერი + ქართული შეცდომები ველების მიხედვით. */
+  const built = useMemo(() => {
+    const e: Record<string, string> = {};
+
+    if (!name.trim()) e.name = 'ჩაწერეთ წამლის სახელი';
+
+    const perKgMin = num(mgPerKgMin);
+    const perKgMax = num(mgPerKgMax) ?? perKgMin;
+    if (dosingType === 'PER_KG') {
+      if (!perKgMin || perKgMin <= 0) e.mgPerKgMin = 'ჩაწერეთ რიცხვი, მაგ. 10';
+      if (perKgMin && perKgMax && perKgMin > perKgMax) e.mgPerKgMax = 'მაქსიმუმი მინიმუმზე ნაკლებია';
+    }
+
+    const filledBands = bands.filter((b) => b.label.trim() || b.untilMonths.trim() || b.mg.trim());
+    const ageBands = filledBands.map((b, i) => {
+      const untilMonths = num(b.untilMonths);
+      const mg = num(b.mg);
+      if (!untilMonths || !Number.isInteger(untilMonths) || untilMonths < 1) e[`band${i}`] = 'ასაკი — მთელი თვეები, მაგ. 24';
+      else if (!mg || mg <= 0) e[`band${i}`] = 'ჩაწერეთ დოზა მგ-ში';
+      return {
+        label: b.label.trim() || `${monthsInWords(b.untilMonths) || '?'}-მდე`,
+        untilMonths: untilMonths ?? 0,
+        mg: mg ?? 0,
+      };
+    });
+    if (dosingType === 'BY_AGE' && !ageBands.length) e.bands = 'დაამატეთ ერთი ასაკობრივი საფეხური მაინც';
+
+    const filledConcs = concs.filter((c) => c.label.trim() || c.mg.trim() || c.ml.trim());
+    const concentrations = filledConcs.map((c, i) => {
+      const mg = num(c.mg);
+      const ml = num(c.ml);
+      if (!mg || mg <= 0 || !ml || ml <= 0) e[`conc${i}`] = 'ჩაწერეთ მგ და მლ, მაგ. 120 და 5';
+      return { label: c.label.trim() || autoLabel(c), mg: mg ?? 0, ml: ml ?? 0 };
+    });
+    if (!concentrations.length) e.concs = 'დაამატეთ ერთი კონცენტრაცია მაინც';
+
+    const iMin = num(intervalMin);
+    const iMax = num(intervalMax) ?? iMin;
+    if (!iMin || !Number.isInteger(iMin) || iMin < 1 || iMin > 72) e.intervalMin = 'მთელი საათები, 1-დან 72-მდე';
+    if (iMin && iMax && iMin > iMax) e.intervalMax = 'მაქსიმუმი მინიმუმზე ნაკლებია';
+    const daily = num(maxDailyMg);
+    if (!daily || daily <= 0) e.maxDailyMg = 'ჩაწერეთ დღიური მაქსიმუმი მგ-ში';
+
+    const input: MedicationInput = {
+      id: medication?.id,
+      slug: medication?.slug,
+      name: name.trim(),
+      dosingType,
+      mgPerKgMin: dosingType === 'PER_KG' ? perKgMin : undefined,
+      mgPerKgMax: dosingType === 'PER_KG' ? perKgMax : undefined,
+      ageBands: dosingType === 'BY_AGE' ? ageBands : undefined,
+      intervalHoursMin: iMin ?? 0,
+      intervalHoursMax: iMax ?? 0,
+      maxDailyMg: daily ?? 0,
+      minAgeMonths: num(minAgeMonths) ?? 0,
+      minWeightKg: num(minWeightKg) ?? 0,
+      concentrations,
+      note: note.trim() || undefined,
+      sortOrder: num(sortOrder) ?? 0,
+    };
+
+    return { input, errors: e };
+  }, [
+    medication, name, dosingType, mgPerKgMin, mgPerKgMax, bands, concs,
+    intervalMin, intervalMax, maxDailyMg, minAgeMonths, minWeightKg, note, sortOrder,
+  ]);
+
+  /** სატესტო გამოთვლა — ზუსტად ის ფორმულა, რომლითაც მშობლის კალკულატორი ითვლის. */
+  const test = useMemo(() => {
+    const kg = num(testWeight);
+    if (!kg || Object.keys(built.errors).length) return null;
+    const { input } = built;
+    const preview: Medication = {
+      id: 'preview',
+      slug: 'preview',
+      name: input.name,
+      dosingType: input.dosingType,
+      mgPerKgMin: input.mgPerKgMin ?? null,
+      mgPerKgMax: input.mgPerKgMax ?? null,
+      ageBands: input.ageBands
+        ? [...input.ageBands].sort((a, b) => a.untilMonths - b.untilMonths)
+        : null,
+      intervalHoursMin: input.intervalHoursMin,
+      intervalHoursMax: input.intervalHoursMax,
+      maxDailyMg: input.maxDailyMg,
+      minAgeMonths: input.minAgeMonths,
+      minWeightKg: input.minWeightKg,
+      concentrations: input.concentrations,
+    };
+    return input.concentrations.map((c) => ({
+      label: c.label,
+      result: calculateDose(preview, kg, num(testMonths) ?? 0, c),
+    }));
+  }, [built, testWeight, testMonths]);
+
+  const submit = () => {
+    setState({});
+    setErrors(built.errors);
+    if (Object.keys(built.errors).length) {
+      setState({ error: 'გაასწორეთ წითლად მონიშნული ველები' });
+      return;
+    }
+    start(async () => {
+      const result = await saveMedication(built.input);
+      setState(result);
+      // ახალი წამლის შემდეგ ფორმა იხურება; შეცდომისას ჩაწერილი რჩება
+      if (!result.error && !medication) onDone?.();
+    });
+  };
+
+  const range = (min: number, max: number, unit: string) =>
+    min === max ? `${min} ${unit}` : `${min}–${max} ${unit}`;
 
   return (
-    <form action={formAction} className={styles.staffForm}>
-      {!!medication && <input type="hidden" name="id" value={medication.id} />}
-
-      <div className={styles.formRow}>
-        <Field
-          name="name"
-          label="დასახელება"
-          defaultValue={medication?.name}
-          placeholder="პარაცეტამოლი"
-          required
-        />
-        <Field
-          name="slug"
-          label="იდენტიფიკატორი"
-          hint="ლათინურად, უნიკალური"
-          defaultValue={medication?.slug}
-          placeholder="paracetamol"
-          required
-        />
-      </div>
+    <form
+      className={`${styles.staffForm} ${styles.medForm}`}
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      <Field
+        label="დასახელება"
+        value={name}
+        onChange={setName}
+        placeholder="მაგ. პარაცეტამოლი"
+        inputMode="text"
+        error={errors.name}
+      />
 
       <div className={styles.typeRow}>
-        <label className={dosingType === 'PER_KG' ? styles.typeActive : styles.typeOption}>
-          <input
-            type="radio"
-            name="dosingType"
-            value="PER_KG"
-            checked={dosingType === 'PER_KG'}
-            onChange={() => setDosingType('PER_KG')}
-          />
-          დოზა წონაზე (მგ/კგ)
-        </label>
-
-        <label className={dosingType === 'BY_AGE' ? styles.typeActive : styles.typeOption}>
-          <input
-            type="radio"
-            name="dosingType"
-            value="BY_AGE"
-            checked={dosingType === 'BY_AGE'}
-            onChange={() => setDosingType('BY_AGE')}
-          />
-          დოზა ასაკზე
-        </label>
+        {(['PER_KG', 'BY_AGE'] as const).map((type) => (
+          <label key={type} className={dosingType === type ? styles.typeActive : styles.typeOption}>
+            <input
+              type="radio"
+              name="dosingType"
+              checked={dosingType === type}
+              onChange={() => setDosingType(type)}
+            />
+            {type === 'PER_KG' ? 'დოზა წონაზე (მგ/კგ)' : 'დოზა ასაკზე'}
+          </label>
+        ))}
       </div>
 
       {dosingType === 'PER_KG' ? (
         <div className={styles.formRow}>
           <Field
-            name="mgPerKgMin"
-            label="მგ / კგ — მინიმუმი"
-            defaultValue={medication?.mgPerKgMin ?? ''}
+            label="მგ ერთ კგ-ზე — მინიმუმი"
+            value={mgPerKgMin}
+            onChange={setMgPerKgMin}
             placeholder="10"
-            inputMode="decimal"
+            error={errors.mgPerKgMin}
           />
           <Field
-            name="mgPerKgMax"
-            label="მგ / კგ — მაქსიმუმი"
-            hint="თუ დიაპაზონი არაა, იგივე რიცხვი"
-            defaultValue={medication?.mgPerKgMax ?? ''}
-            placeholder="15"
-            inputMode="decimal"
+            label="მგ ერთ კგ-ზე — მაქსიმუმი"
+            hint="თუ დიაპაზონი არ არის, დატოვეთ ცარიელი"
+            value={mgPerKgMax}
+            onChange={setMgPerKgMax}
+            placeholder={mgPerKgMin || '15'}
+            error={errors.mgPerKgMax}
           />
         </div>
       ) : (
-        <label className={styles.miniField}>
-          <span className={styles.miniLabel}>ასაკობრივი საფეხურები</span>
-          <textarea
-            name="ageBands"
-            defaultValue={bandsText}
-            className={styles.textarea}
-            rows={4}
-            placeholder={'6 თვიდან 2 წლამდე | 24 | 2.5\n2-დან 6 წლამდე | 72 | 6'}
-          />
-          <span className={styles.miniLabel}>
-            თითო ხაზზე: აღწერა | რომელ თვემდე | დოზა მგ-ში
-          </span>
-        </label>
+        <fieldset className={styles.rowsBox}>
+          <legend className={styles.miniLabel}>ასაკობრივი საფეხურები — ერთჯერადი დოზა</legend>
+          {bands.map((band, index) => (
+            <div key={index} className={styles.rowItem}>
+              <div className={styles.rowFields}>
+                <Field
+                  label="რომელ ასაკამდე (თვე)"
+                  hint={monthsInWords(band.untilMonths) ? `= ${monthsInWords(band.untilMonths)}` : undefined}
+                  value={band.untilMonths}
+                  onChange={(v) => updateBand(index, { untilMonths: v })}
+                  placeholder="24"
+                  inputMode="numeric"
+                />
+                <Field label="დოზა (მგ)" value={band.mg} onChange={(v) => updateBand(index, { mg: v })} placeholder="2.5" />
+                <Field
+                  label="აღწერა (არასავალდებულო)"
+                  value={band.label}
+                  onChange={(v) => updateBand(index, { label: v })}
+                  placeholder={`${monthsInWords(band.untilMonths) || '2 წელი'}-მდე`}
+                  inputMode="text"
+                />
+              </div>
+              {bands.length > 1 && (
+                <button
+                  type="button"
+                  className={styles.removeRow}
+                  aria-label="საფეხურის წაშლა"
+                  onClick={() => setBands((rows) => rows.filter((_, i) => i !== index))}
+                >
+                  ✕
+                </button>
+              )}
+              {!!errors[`band${index}`] && <span className={styles.fieldError}>{errors[`band${index}`]}</span>}
+            </div>
+          ))}
+          {!!errors.bands && <span className={styles.fieldError}>{errors.bands}</span>}
+          <button
+            type="button"
+            className={styles.addRow}
+            onClick={() => setBands((rows) => [...rows, { label: '', untilMonths: '', mg: '' }])}
+          >
+            + საფეხურის დამატება
+          </button>
+        </fieldset>
       )}
 
-      <div className={styles.formRow}>
+      <fieldset className={styles.rowsBox}>
+        <legend className={styles.miniLabel}>კონცენტრაციები — როგორც შეფუთვაზე წერია</legend>
+        {concs.map((conc, index) => (
+          <div key={index} className={styles.rowItem}>
+            <div className={styles.rowFields}>
+              <Field label="მგ" value={conc.mg} onChange={(v) => updateConc(index, { mg: v })} placeholder="120" />
+              <Field label="მლ-ში" value={conc.ml} onChange={(v) => updateConc(index, { ml: v })} placeholder="5" />
+              <Field
+                label="აღწერა (არასავალდებულო)"
+                value={conc.label}
+                onChange={(v) => updateConc(index, { label: v })}
+                placeholder={`სიროფი ${autoLabel(conc)}`}
+                inputMode="text"
+              />
+            </div>
+            {concs.length > 1 && (
+              <button
+                type="button"
+                className={styles.removeRow}
+                aria-label="კონცენტრაციის წაშლა"
+                onClick={() => setConcs((rows) => rows.filter((_, i) => i !== index))}
+              >
+                ✕
+              </button>
+            )}
+            {!!errors[`conc${index}`] && <span className={styles.fieldError}>{errors[`conc${index}`]}</span>}
+          </div>
+        ))}
+        {!!errors.concs && <span className={styles.fieldError}>{errors.concs}</span>}
+        <button
+          type="button"
+          className={styles.addRow}
+          onClick={() => setConcs((rows) => [...rows, { label: '', mg: '', ml: '' }])}
+        >
+          + კონცენტრაციის დამატება
+        </button>
+      </fieldset>
+
+      <div className={styles.formRow3}>
         <Field
-          name="intervalHoursMin"
-          label="ინტერვალი — საათი (მინ.)"
-          defaultValue={medication?.intervalHoursMin ?? ''}
-          placeholder="4"
-          inputMode="numeric"
-          required
-        />
-        <Field
-          name="intervalHoursMax"
-          label="ინტერვალი — საათი (მაქს.)"
-          defaultValue={medication?.intervalHoursMax ?? ''}
+          label="ინტერვალი — საათი"
+          value={intervalMin}
+          onChange={setIntervalMin}
           placeholder="6"
           inputMode="numeric"
-          required
+          error={errors.intervalMin}
         />
         <Field
-          name="maxDailyMg"
+          label="ინტერვალი — მაქს. (თუ დიაპაზონია)"
+          value={intervalMax}
+          onChange={setIntervalMax}
+          placeholder={intervalMin || '8'}
+          inputMode="numeric"
+          error={errors.intervalMax}
+        />
+        <Field
           label="მაქს. დოზა დღეში (მგ)"
-          defaultValue={medication?.maxDailyMg ?? ''}
+          value={maxDailyMg}
+          onChange={setMaxDailyMg}
           placeholder="2000"
-          inputMode="decimal"
-          required
+          error={errors.maxDailyMg}
         />
       </div>
 
-      <div className={styles.formRow}>
+      <div className={styles.formRow3}>
         <Field
-          name="minAgeMonths"
           label="მინ. ასაკი (თვე)"
-          hint="ამ ასაკამდე არ ითვლება"
-          defaultValue={medication?.minAgeMonths ?? 0}
+          hint={monthsInWords(minAgeMonths) ? `${monthsInWords(minAgeMonths)}-მდე არ ითვლება` : 'ასაკის შეზღუდვა არ არის'}
+          value={minAgeMonths}
+          onChange={setMinAgeMonths}
           inputMode="numeric"
         />
         <Field
-          name="minWeightKg"
           label="მინ. წონა (კგ)"
-          hint="ამ წონაზე ნაკლებზე არ ითვლება"
-          defaultValue={medication?.minWeightKg ?? 0}
-          inputMode="decimal"
+          hint="ამაზე ნაკლებ წონაზე არ ითვლება"
+          value={minWeightKg}
+          onChange={setMinWeightKg}
         />
         <Field
-          name="sortOrder"
-          label="რიგითობა"
-          defaultValue={medication?.sortOrder ?? 0}
+          label="რიგითობა სიაში"
+          hint="პატარა რიცხვი — ზემოთ"
+          value={sortOrder}
+          onChange={setSortOrder}
           inputMode="numeric"
         />
       </div>
 
-      <label className={styles.miniField}>
-        <span className={styles.miniLabel}>კონცენტრაციები</span>
-        <textarea
-          name="concentrations"
-          defaultValue={concentrationsText}
-          className={styles.textarea}
-          rows={4}
-          placeholder={'სიროფი 120 მგ / 5 მლ | 120 | 5\nწვეთები 100 მგ / 1 მლ | 100 | 1'}
-          required
-        />
-        <span className={styles.miniLabel}>
-          თითო ხაზზე: აღწერა | მგ | მლ — მილილიტრი სწორედ ამაზე ითვლება
-        </span>
-      </label>
+      <Field
+        label="შენიშვნა მშობლისთვის"
+        value={note}
+        onChange={setNote}
+        placeholder="მაგ. 6 თვემდე არ გამოიყენება."
+        inputMode="text"
+      />
 
-      <label className={styles.miniField}>
-        <span className={styles.miniLabel}>შენიშვნა მშობლისთვის</span>
-        <input
-          name="note"
-          defaultValue={medication?.note ?? ''}
-          className={styles.input}
-          placeholder="6 თვემდე არ გამოიყენება."
-        />
-      </label>
+      {/* ── სატესტო გამოთვლა ─────────────────────────────── */}
+      <fieldset className={styles.testBox}>
+        <legend className={styles.miniLabel}>შეამოწმეთ — რას აჩვენებს კალკულატორი მშობელს</legend>
+        <div className={styles.formRow}>
+          <Field label="ბავშვის წონა (კგ)" value={testWeight} onChange={setTestWeight} placeholder="12" />
+          <Field
+            label="ასაკი (თვე)"
+            hint={monthsInWords(testMonths) ? `= ${monthsInWords(testMonths)}` : undefined}
+            value={testMonths}
+            onChange={setTestMonths}
+            placeholder="24"
+            inputMode="numeric"
+          />
+        </div>
+        {!num(testWeight) && <p className={styles.miniLabel}>ჩაწერეთ წონა და ასაკი — შედეგი აქვე გამოჩნდება.</p>}
+        {!!num(testWeight) && !test && (
+          <p className={styles.miniLabel}>ჯერ შეავსეთ წამლის სავალდებულო ველები.</p>
+        )}
+        {test?.map(({ label, result }) => (
+          <p key={label} className={styles.testLine}>
+            <strong>{label}:</strong>{' '}
+            {'blocked' in result
+              ? result.blocked
+              : `${range(result.singleMlMin ?? 0, result.singleMlMax ?? 0, 'მლ')} (${range(result.singleMgMin, result.singleMgMax, 'მგ')}), დღეში ${result.dosesPerDay}-ჯერ`}
+            {!('blocked' in result) && result.warnings.map((w) => (
+              <span key={w} className={styles.testWarn}> {w}</span>
+            ))}
+          </p>
+        ))}
+      </fieldset>
 
       {!!state.error && <p className={styles.actionError}>{state.error}</p>}
       {!!state.notice && <p className={styles.actionNotice}>{state.notice}</p>}
@@ -229,7 +465,9 @@ export function MedicationForm({
             გაუქმება
           </button>
         )}
-        <Submit editing={!!medication} />
+        <button type="submit" className="btn btn-primary" disabled={pending}>
+          {pending ? 'ინახება…' : medication ? 'შენახვა' : 'დამატება'}
+        </button>
       </div>
     </form>
   );

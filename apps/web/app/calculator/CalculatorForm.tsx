@@ -1,12 +1,107 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { calculateDose, type Medication } from '@/lib/medications';
+import { useId, useMemo, useState } from 'react';
+import { calculateDose, searchMedications, type Medication } from '@/lib/medications';
 import styles from './calculator.module.css';
 
 /** წლები და თვეები ერთ რიცხვში — ცნობარი თვეებში ითვლის. */
 function toMonths(years: string, months: string): number {
   return (Number(years) || 0) * 12 + (Number(months) || 0);
+}
+
+/**
+ * წამლის ძებნა ჩაწერით.
+ *
+ * გრძელ სიაში ძებნას მშობელი იღლება — წერს რამდენიმე ასოს (ქართულად
+ * თუ ლათინურად) და ქვემოთ შესაბამისი წამლები ჩნდება.
+ */
+function MedicationSearch({
+  medications,
+  selected,
+  onSelect,
+}: {
+  medications: Medication[];
+  selected: Medication;
+  onSelect: (slug: string) => void;
+}) {
+  const listId = useId();
+  const [query, setQuery] = useState(selected.name);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+
+  // არჩეულის სახელი ველში ფილტრად არ ითვლება — ფოკუსზე მთელი სია ჩანს
+  const typed = query === selected.name ? '' : query;
+  const suggestions = searchMedications(medications, typed);
+
+  const choose = (medication: Medication) => {
+    onSelect(medication.slug);
+    setQuery(medication.name);
+    setOpen(false);
+  };
+
+  return (
+    <div className={styles.combo}>
+      <input
+        value={query}
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        autoComplete="off"
+        placeholder="ჩაწერეთ წამლის სახელი"
+        className={styles.input}
+        onFocus={(event) => {
+          event.currentTarget.select();
+          setOpen(true);
+          setActive(0);
+        }}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setOpen(true);
+          setActive(0);
+        }}
+        // მცირე დაყოვნება — თორემ სიაზე დაჭერამდე ქრება
+        onBlur={() => setTimeout(() => {
+          setOpen(false);
+          setQuery(selected.name);
+        }, 150)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            setOpen(true);
+            setActive((i) => Math.min(i + 1, suggestions.length - 1));
+          } else if (event.key === 'ArrowUp') {
+            event.preventDefault();
+            setActive((i) => Math.max(i - 1, 0));
+          } else if (event.key === 'Enter' && open && suggestions[active]) {
+            event.preventDefault();
+            choose(suggestions[active]);
+          } else if (event.key === 'Escape') {
+            setOpen(false);
+          }
+        }}
+      />
+
+      {open && (
+        <ul id={listId} role="listbox" className={styles.suggestions}>
+          {!suggestions.length && <li className={styles.noMatch}>ასეთი წამალი ცნობარში არ არის</li>}
+          {suggestions.map((medication, index) => (
+            <li
+              key={medication.slug}
+              role="option"
+              aria-selected={index === active}
+              className={index === active ? styles.suggestionActive : styles.suggestion}
+              onMouseDown={(event) => event.preventDefault()}
+              onMouseEnter={() => setActive(index)}
+              onClick={() => choose(medication)}
+            >
+              {medication.name}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 export function CalculatorForm({ medications }: { medications: Medication[] }) {
@@ -47,20 +142,14 @@ export function CalculatorForm({ medications }: { medications: Medication[] }) {
       <form className={styles.form} onSubmit={(e) => e.preventDefault()}>
         <label className={styles.field}>
           <span className={styles.label}>წამალი</span>
-          <select
-            value={medKey}
-            onChange={(event) => {
-              setMedKey(event.target.value);
+          <MedicationSearch
+            medications={medications}
+            selected={medication}
+            onSelect={(slug) => {
+              setMedKey(slug);
               setConcIndex(0);
             }}
-            className={styles.input}
-          >
-            {medications.map((med) => (
-              <option key={med.slug} value={med.slug}>
-                {med.name}
-              </option>
-            ))}
-          </select>
+          />
         </label>
 
         <label className={styles.field}>
