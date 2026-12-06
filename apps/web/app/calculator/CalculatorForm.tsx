@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from 'react';
 import {
   calculateDose,
+  isLiquid,
   searchMedications,
   type CalculatorTexts,
   type Medication,
@@ -144,8 +145,9 @@ export function CalculatorForm({
   const blocked = result && 'blocked' in result ? result.blocked : null;
   const dose = result && !('blocked' in result) ? result : null;
 
-  // ტაბლეტზე / სანთელზე მლ არაფერს ნიშნავს — დოზა მგ-ში ჩანს
-  const inMg = medication?.doseUnit === 'MG';
+  // აბსა და სანთელზე მლ არაფერს ნიშნავს — დოზა მგ-ში ჩანს
+  const conc = medication?.concentrations[concIndex];
+  const inMg = !isLiquid(conc);
 
   const range = (min: number, max: number, unit: string) =>
     min === max ? `${min} ${unit}` : `${min}–${max} ${unit}`;
@@ -168,6 +170,7 @@ export function CalculatorForm({
               setConcIndex(0);
             }}
           />
+          <span className={styles.hint}>{texts.brandHint}</span>
         </label>
 
         <label className={styles.field}>
@@ -205,9 +208,8 @@ export function CalculatorForm({
           </label>
         </div>
 
-        {!inMg && (
-          <label className={styles.field}>
-            <span className={styles.label}>{texts.concentrationLabel}</span>
+        <label className={styles.field}>
+          <span className={styles.label}>{texts.concentrationLabel}</span>
           <select
             value={concIndex}
             onChange={(event) => setConcIndex(Number(event.target.value))}
@@ -219,9 +221,8 @@ export function CalculatorForm({
               </option>
             ))}
           </select>
-            <span className={styles.hint}>{texts.concentrationHint}</span>
-          </label>
-        )}
+          <span className={styles.hint}>{texts.concentrationHint}</span>
+        </label>
       </form>
 
       <section className={styles.result}>
@@ -234,7 +235,10 @@ export function CalculatorForm({
             <div className={styles.doseBlock}>
               <div className={styles.doseLabel}>{texts.singleDoseLabel}</div>
               {inMg ? (
-                <div className={styles.doseMl}>{range(dose.singleMgMin, dose.singleMgMax, 'მგ')}</div>
+                <>
+                  <div className={styles.doseMl}>{range(dose.singleMgMin, dose.singleMgMax, 'მგ')}</div>
+                  <div className={styles.doseMg}>{conc?.label}</div>
+                </>
               ) : (
                 <>
                   <div className={styles.doseMl}>

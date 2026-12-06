@@ -1,7 +1,15 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
-import { calculateDose, type CalculatorTexts, type Medication } from '@/lib/medications';
+import {
+  calculateDose,
+  concentrationLabel,
+  isLiquid,
+  MEDICATION_FORMS,
+  type CalculatorTexts,
+  type Medication,
+  type MedicationForm,
+} from '@/lib/medications';
 import { saveMedication, type MedicationState } from './actions';
 import { toInput } from './medicationInput';
 import styles from '../admin.module.css';
@@ -78,6 +86,24 @@ function EditCell({ value, onCommit }: { value: string; onCommit: (raw: string) 
 
 type Conc = Medication['concentrations'][number];
 
+/** სიროფი / აბი / სანთელი */
+function FormSelect({ value, onChange }: { value: MedicationForm; onChange: (form: MedicationForm) => void }) {
+  return (
+    <select
+      value={value}
+      aria-label="ფორმა"
+      onChange={(e) => onChange(e.target.value as MedicationForm)}
+      className={`${styles.cellInput} ${styles.formulaInput}`}
+    >
+      {MEDICATION_FORMS.map((f) => (
+        <option key={f.value} value={f.value}>
+          {f.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /** არსებული კონცენტრაცია — ველები იცვლება, ✕ შლის. */
 function ConcRow({
   item,
@@ -108,8 +134,18 @@ function ConcRow({
     onChange({ [key]: value, label });
   };
 
+  const liquid = isLiquid(item);
+
   return (
     <div className={styles.concRow}>
+      <FormSelect
+        value={item.form ?? 'SYRUP'}
+        onChange={(form) => {
+          // აბსა და სანთელში მგ ერთ ცალზეა — მლ აღარ გამოიყენება
+          const ml = isLiquid({ form }) ? (liquid ? item.ml : 5) : 1;
+          onChange({ form, ml, label: concentrationLabel(form, item.mg, ml) });
+        }}
+      />
       <input
         value={item.label}
         aria-label="აღწერა"
@@ -124,16 +160,22 @@ function ConcRow({
         onBlur={() => commit(mg, 'mg', () => setMg(String(item.mg)))}
         className={`${styles.cellInput} ${styles.concNumber}`}
       />
-      <span className={styles.cellUnit}>მგ /</span>
-      <input
-        value={ml}
-        aria-label="მლ"
-        inputMode="decimal"
-        onChange={(e) => setMl(e.target.value)}
-        onBlur={() => commit(ml, 'ml', () => setMl(String(item.ml)))}
-        className={`${styles.cellInput} ${styles.concNumber}`}
-      />
-      <span className={styles.cellUnit}>მლ</span>
+      {liquid ? (
+        <>
+          <span className={styles.cellUnit}>მგ /</span>
+          <input
+            value={ml}
+            aria-label="მლ"
+            inputMode="decimal"
+            onChange={(e) => setMl(e.target.value)}
+            onBlur={() => commit(ml, 'ml', () => setMl(String(item.ml)))}
+            className={`${styles.cellInput} ${styles.concNumber}`}
+          />
+          <span className={styles.cellUnit}>მლ</span>
+        </>
+      ) : (
+        <span className={styles.cellUnit}>მგ ერთ ცალში</span>
+      )}
       <button
         type="button"
         className={styles.removeRow}
@@ -163,7 +205,9 @@ function Concentrations({
   const [mg, setMg] = useState('');
   const [ml, setMl] = useState('');
   const [label, setLabel] = useState('');
+  const [form, setForm] = useState<MedicationForm>('SYRUP');
   const [error, setError] = useState<string | null>(null);
+  const liquid = isLiquid({ form });
 
   const number = (raw: string) => {
     const value = Number(raw.trim().replace(',', '.'));
@@ -175,11 +219,13 @@ function Concentrations({
 
   const add = () => {
     const mgValue = number(mg);
-    const mlValue = number(ml);
-    if (!mgValue || !mlValue) return setError('ჩაწერეთ მგ და მლ, მაგ. 120 და 5');
-    const finalLabel = label.trim() || `${mgValue} მგ / ${mlValue} მლ`;
+    const mlValue = liquid ? number(ml) : 1;
+    if (!mgValue || !mlValue) {
+      return setError(liquid ? 'ჩაწერეთ მგ და მლ, მაგ. 120 და 5' : 'ჩაწერეთ რამდენი მგ-ია ერთ ცალში, მაგ. 125');
+    }
+    const finalLabel = label.trim() || concentrationLabel(form, mgValue, mlValue);
     if (items.some((c) => c.label === finalLabel)) return setError('ასეთი უკვე არის');
-    onChange([...items, { label: finalLabel, mg: mgValue, ml: mlValue }]);
+    onChange([...items, { label: finalLabel, mg: mgValue, ml: mlValue, form }]);
     setMg('');
     setMl('');
     setLabel('');
@@ -188,7 +234,9 @@ function Concentrations({
 
   return (
     <div className={styles.concBox}>
-      <strong className={styles.concTitle}>კონცენტრაციები — რაც საქართველოში იყიდება</strong>
+      <strong className={styles.concTitle}>
+        ფორმები და კონცენტრაციები — სიროფი, აბი, სანთელი (რაც საქართველოში იყიდება)
+      </strong>
       {items.map((c, index) => (
         <ConcRow
           key={index}
@@ -200,10 +248,11 @@ function Concentrations({
       ))}
 
       <div className={styles.concRow}>
+        <FormSelect value={form} onChange={setForm} />
         <input
           value={label}
           onChange={(e) => setLabel(e.target.value)}
-          placeholder={`ახალი, მაგ. სიროფი ${mg || '120'} მგ / ${ml || '5'} მლ`}
+          placeholder={`ახალი, მაგ. ${concentrationLabel(form, mg || (liquid ? '120' : '125'), ml || '5')}`}
           className={`${styles.cellInput} ${styles.concLabel} ${styles.concNew}`}
         />
         <input
@@ -213,16 +262,22 @@ function Concentrations({
           inputMode="decimal"
           className={`${styles.cellInput} ${styles.concNumber} ${styles.concNew}`}
         />
-        <span className={styles.cellUnit}>მგ /</span>
-        <input
-          value={ml}
-          onChange={(e) => setMl(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && add()}
-          placeholder="მლ"
-          inputMode="decimal"
-          className={`${styles.cellInput} ${styles.concNumber} ${styles.concNew}`}
-        />
-        <span className={styles.cellUnit}>მლ</span>
+        {liquid ? (
+          <>
+            <span className={styles.cellUnit}>მგ /</span>
+            <input
+              value={ml}
+              onChange={(e) => setMl(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && add()}
+              placeholder="მლ"
+              inputMode="decimal"
+              className={`${styles.cellInput} ${styles.concNumber} ${styles.concNew}`}
+            />
+            <span className={styles.cellUnit}>მლ</span>
+          </>
+        ) : (
+          <span className={styles.cellUnit}>მგ ერთ ცალში</span>
+        )}
         <button type="button" className={styles.addRow} onClick={add}>
           + დამატება
         </button>
@@ -231,9 +286,6 @@ function Concentrations({
     </div>
   );
 }
-
-/** მგ/მლ არჩევანი ბაზის ველს ელოდება (doseUnit) — მიგრაციამდე დამალულია */
-const DOSE_UNIT_READY = false;
 
 const TIMES = [1, 2, 3, 4, 6, 8, 12, 24];
 
@@ -355,19 +407,6 @@ function Formula({ draft, onChange }: { draft: Medication; onChange: (patch: Par
         </span>
       )}
 
-      {DOSE_UNIT_READY && (
-      <div className={styles.concRow}>
-        <span>კალკულატორმა დოზა აჩვენოს:</span>
-        <label className={styles.inlineField}>
-          <input type="radio" checked={draft.doseUnit !== 'MG'} onChange={() => onChange({ doseUnit: 'ML' })} />
-          მლ-ში (სიროფი, წვეთები)
-        </label>
-        <label className={styles.inlineField}>
-          <input type="radio" checked={draft.doseUnit === 'MG'} onChange={() => onChange({ doseUnit: 'MG' })} />
-          მგ-ში (ტაბლეტი, სანთელი)
-        </label>
-      </div>
-      )}
       {!!error && <span className={styles.fieldError}>{error}</span>}
     </div>
   );
@@ -392,9 +431,6 @@ function changes(before: Medication, after: Medication): string[] {
   }
   if (before.dosingType !== after.dosingType) {
     list.push(`ითვლება: ${after.dosingType === 'PER_KG' ? 'წონით' : 'ასაკით'}`);
-  }
-  if ((before.doseUnit === 'MG') !== (after.doseUnit === 'MG')) {
-    list.push(`კალკულატორი აჩვენებს: ${after.doseUnit === 'MG' ? 'მგ-ში' : 'მლ-ში'}`);
   }
   if (before.maxDailyMg !== after.maxDailyMg) list.push(`დღეში მაქს.: ${before.maxDailyMg} → ${after.maxDailyMg} მგ`);
   const label = (c: { label: string }) => c.label;
@@ -545,7 +581,9 @@ export function DoseTable({ medication, texts }: { medication: Medication; texts
               <th>{perKg ? 'წონა' : 'ასაკი'}</th>
               <th>ერთჯერადი, მგ</th>
               {draft.concentrations.map((c) => (
-                <th key={c.label}>{c.label}, მლ</th>
+                <th key={c.label}>
+                  {c.label}, {isLiquid(c) ? 'მლ' : 'ცალი'}
+                </th>
               ))}
               <th>დღეში</th>
               <th>შენიშვნა</th>

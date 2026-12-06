@@ -26,6 +26,10 @@ export class ConcentrationDto {
 
   @Type(() => Number) @IsNumber() @Min(0.001)
   ml!: number;
+
+  /** სიროფი, აბი ან სანთელი — ძველ ჩანაწერებს არ აქვს (სიროფი) */
+  @IsOptional() @IsIn(['SYRUP', 'TABLET', 'SUPPOSITORY'], { message: 'ფორმა: სიროფი, აბი ან სანთელი' })
+  form?: 'SYRUP' | 'TABLET' | 'SUPPOSITORY';
 }
 
 export class AgeBandDto {
@@ -80,10 +84,6 @@ export class CreateMedicationDto {
 
   @IsOptional() @IsString() @MaxLength(300)
   note?: string;
-
-  /** კალკულატორი რაში აჩვენებს დოზას */
-  @IsOptional() @IsIn(['ML', 'MG'], { message: 'ერთეული: მლ ან მგ' })
-  doseUnit?: 'ML' | 'MG';
 
   @IsOptional() @Type(() => Number) @IsInt() @Min(0)
   sortOrder?: number;

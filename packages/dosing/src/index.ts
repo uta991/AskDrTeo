@@ -10,11 +10,32 @@
  * აქ მხოლოდ ფორმულა და უსაფრთხოების ზღვრებია.
  */
 
+/** წამლის ფორმა: სიროფი (მლ-ით), აბი ან სანთელი (ცალობით) */
+export type MedicationForm = 'SYRUP' | 'TABLET' | 'SUPPOSITORY';
+
+export const MEDICATION_FORMS: { value: MedicationForm; label: string }[] = [
+  { value: 'SYRUP', label: 'სიროფი' },
+  { value: 'TABLET', label: 'აბი' },
+  { value: 'SUPPOSITORY', label: 'სანთელი' },
+];
+
 export interface Concentration {
   /** როგორ წერია შეფუთვაზე — მომხმარებელი ასე ცნობს */
   label: string;
+  /** სიროფში: მგ `ml` მილილიტრში. აბსა და სანთელში: მგ ერთ ცალში (ml = 1) */
   mg: number;
   ml: number;
+  /** ძველ ჩანაწერებს არ აქვს — მაშინ სიროფია */
+  form?: MedicationForm;
+}
+
+/** სიროფია (დოზა მლ-ში) თუ აბი / სანთელი (დოზა მგ-ში). */
+export const isLiquid = (c?: Pick<Concentration, 'form'> | null) => !c?.form || c.form === 'SYRUP';
+
+/** შეფუთვის აღწერა: „სიროფი 120 მგ / 5 მლ", „სანთელი 125 მგ". */
+export function concentrationLabel(form: MedicationForm | undefined, mg: number | string, ml: number | string): string {
+  const name = MEDICATION_FORMS.find((f) => f.value === (form ?? 'SYRUP'))!.label;
+  return isLiquid({ form }) ? `${name} ${mg} მგ / ${ml} მლ` : `${name} ${mg} მგ`;
 }
 
 /** ასაკობრივი საფეხური — `untilMonths` ამ ზღვრამდე (არაჩათვლით) მოქმედებს. */
@@ -42,8 +63,6 @@ export interface Medication {
   /** ამ წონაზე ნაკლებზე დოზა არ გამოითვლება — ინდივიდუალური დანიშვნაა */
   minWeightKg: number;
   concentrations: Concentration[];
-  /** კალკულატორი დოზას რაში აჩვენებს: ML — მლ (სიროფი), MG — მგ (ტაბლეტი). ნაგულისხმევი ML */
-  doseUnit?: 'ML' | 'MG' | string;
   isActive?: boolean;
   sortOrder?: number;
   /** ეკრანზე გამოსატანი განმარტება */
@@ -62,11 +81,14 @@ export const DEFAULT_CALCULATOR_TEXTS = {
   medicationLabel: 'წამალი',
   medicationPlaceholder: 'ჩაწერეთ წამლის სახელი',
   noMatch: 'ასეთი წამალი ცნობარში არ არის',
+  brandHint:
+    'თქვენს წამალს შეიძლება სხვა სახელი ერქვას — მთავარია, შემადგენლობაში '
+    + 'იგივე მოქმედი ნივთიერება იყოს, რაც აქ აირჩიეთ.',
   weightLabel: 'ბავშვის წონა (კგ)',
   yearsLabel: 'ასაკი — წელი',
   monthsLabel: 'თვე',
-  concentrationLabel: 'პრეპარატის კონცენტრაცია',
-  concentrationHint: 'შეამოწმეთ შეფუთვაზე — მილილიტრი სწორედ ამაზეა დამოკიდებული.',
+  concentrationLabel: 'ფორმა და კონცენტრაცია — სიროფი, აბი, სანთელი',
+  concentrationHint: 'შეამოწმეთ შეფუთვაზე — დოზა სწორედ ამაზეა დამოკიდებული.',
   emptyPrompt: 'შეიყვანეთ წონა და ასაკი',
   singleDoseLabel: 'ერთჯერადი დოზა',
   intervalLabel: 'მიღების ინტერვალი',

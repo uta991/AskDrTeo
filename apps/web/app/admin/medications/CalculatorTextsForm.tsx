@@ -12,6 +12,7 @@ const FIELDS: { key: keyof CalculatorTexts; label: string; long?: boolean; hint?
   { key: 'medicationLabel', label: 'წამლის ველის სახელი' },
   { key: 'medicationPlaceholder', label: 'წამლის ველში მინიშნება' },
   { key: 'noMatch', label: 'როცა ძებნით ვერაფერი მოიძებნა' },
+  { key: 'brandHint', label: 'წამლის ველის ქვეშ — სავაჭრო სახელი და შემადგენლობა', long: true },
   { key: 'weightLabel', label: 'წონის ველი' },
   { key: 'yearsLabel', label: 'ასაკის ველი — წელი' },
   { key: 'monthsLabel', label: 'ასაკის ველი — თვე' },

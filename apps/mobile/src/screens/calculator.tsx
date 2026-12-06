@@ -13,7 +13,12 @@ import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/features/auth/auth.store';
 import { useEntitlements } from '@/features/entitlements/entitlements.store';
 import { useMedications } from '@/features/medications/medications.store';
-import { calculateDose, searchMedications } from '@/features/medications/dose';
+import {
+  calculateDose,
+  DEFAULT_CALCULATOR_TEXTS,
+  isLiquid,
+  searchMedications,
+} from '@/features/medications/dose';
 
 /** წლები და თვეები ერთ რიცხვში — ცნობარი თვეებში ითვლის. */
 function toMonths(years: string, months: string): number {
@@ -96,6 +101,7 @@ export function CalculatorTab() {
                 value={medication.name}
                 onPress={() => setPicking('medication')}
               />
+              <Text style={styles.hint}>{DEFAULT_CALCULATOR_TEXTS.brandHint}</Text>
 
               <NumberField
                 label="ბავშვის წონა"
@@ -121,18 +127,14 @@ export function CalculatorTab() {
                 </View>
               </View>
 
-              {medication.doseUnit !== 'MG' && (
-                <>
               <SelectField
-                label="პრეპარატის კონცენტრაცია"
+                label="ფორმა და კონცენტრაცია"
                 value={medication.concentrations[concIndex]?.label ?? '—'}
                 onPress={() => setPicking('concentration')}
               />
               <Text style={styles.hint}>
-                შეამოწმეთ შეფუთვაზე — მილილიტრი სწორედ ამაზეა დამოკიდებული.
+                შეამოწმეთ შეფუთვაზე — დოზა სწორედ ამაზეა დამოკიდებული.
               </Text>
-                </>
-              )}
             </AuthCard>
 
             {/* ── შედეგი ─────────────────────────────────────── */}
@@ -144,11 +146,14 @@ export function CalculatorTab() {
               {!!dose && (
                 <>
                   <Text style={styles.doseLabel}>ერთჯერადი დოზა</Text>
-                  {medication.doseUnit === 'MG' ? (
-                    // ტაბლეტი / სანთელი — მლ აქ არაფერს ნიშნავს
-                    <Text style={styles.doseMl}>
-                      {range(dose.singleMgMin, dose.singleMgMax, 'მგ')}
-                    </Text>
+                  {!isLiquid(medication.concentrations[concIndex]) ? (
+                    // აბი / სანთელი — მლ აქ არაფერს ნიშნავს
+                    <>
+                      <Text style={styles.doseMl}>
+                        {range(dose.singleMgMin, dose.singleMgMax, 'მგ')}
+                      </Text>
+                      <Text style={styles.doseMg}>{medication.concentrations[concIndex]?.label}</Text>
+                    </>
                   ) : (
                     <>
                       <Text style={styles.doseMl}>

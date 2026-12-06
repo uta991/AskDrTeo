@@ -1,7 +1,14 @@
 'use client';
 
 import { useMemo, useState, useTransition } from 'react';
-import { calculateDose, type Medication } from '@/lib/medications';
+import {
+  calculateDose,
+  concentrationLabel,
+  isLiquid,
+  MEDICATION_FORMS,
+  type Medication,
+  type MedicationForm,
+} from '@/lib/medications';
 import { saveMedication, type MedicationInput, type MedicationState } from './actions';
 import styles from '../admin.module.css';
 
@@ -19,6 +26,7 @@ interface ConcRow {
   label: string;
   mg: string;
   ml: string;
+  form: MedicationForm;
 }
 
 interface BandRow {
@@ -28,7 +36,7 @@ interface BandRow {
 }
 
 /** აღწერა, თუ ადმინმა არ ჩაწერა: „120 მგ / 5 მლ". */
-const autoLabel = (row: ConcRow) => `${row.mg || '?'} მგ / ${row.ml || '?'} მლ`;
+const autoLabel = (row: ConcRow) => concentrationLabel(row.form, row.mg || '?', row.ml || '?');
 
 /** „30 თვე" → „2 წელი 6 თვე" — ადმინს თვეებში თვლა არ უნდა მოუწიოს. */
 function monthsInWords(value: string): string {
@@ -104,8 +112,13 @@ export function MedicationForm({
 
   const [concs, setConcs] = useState<ConcRow[]>(
     medication?.concentrations.length
-      ? medication.concentrations.map((c) => ({ label: c.label, mg: String(c.mg), ml: String(c.ml) }))
-      : [{ label: '', mg: '', ml: '' }],
+      ? medication.concentrations.map((c) => ({
+          label: c.label,
+          mg: String(c.mg),
+          ml: String(c.ml),
+          form: c.form ?? 'SYRUP',
+        }))
+      : [{ label: '', mg: '', ml: '', form: 'SYRUP' }],
   );
   const [bands, setBands] = useState<BandRow[]>(
     medication?.ageBands?.length
@@ -148,12 +161,16 @@ export function MedicationForm({
     });
     if (dosingType === 'BY_AGE' && !ageBands.length) e.bands = 'დაამატეთ ერთი ასაკობრივი საფეხური მაინც';
 
-    const filledConcs = concs.filter((c) => c.label.trim() || c.mg.trim() || c.ml.trim());
+    const filledConcs = concs.filter((c) => c.label.trim() || c.mg.trim() || (isLiquid(c) && c.ml.trim()));
     const concentrations = filledConcs.map((c, i) => {
+      const liquid = isLiquid(c);
       const mg = num(c.mg);
-      const ml = num(c.ml);
-      if (!mg || mg <= 0 || !ml || ml <= 0) e[`conc${i}`] = 'ჩაწერეთ მგ და მლ, მაგ. 120 და 5';
-      return { label: c.label.trim() || autoLabel(c), mg: mg ?? 0, ml: ml ?? 0 };
+      // აბსა და სანთელში მგ ერთ ცალზეა
+      const ml = liquid ? num(c.ml) : 1;
+      if (!mg || mg <= 0 || !ml || ml <= 0) {
+        e[`conc${i}`] = liquid ? 'ჩაწერეთ მგ და მლ, მაგ. 120 და 5' : 'ჩაწერეთ რამდენი მგ-ია ერთ ცალში';
+      }
+      return { label: c.label.trim() || autoLabel(c), mg: mg ?? 0, ml: ml ?? 0, form: c.form };
     });
     if (!concentrations.length) e.concs = 'დაამატეთ ერთი კონცენტრაცია მაინც';
 
@@ -331,17 +348,38 @@ export function MedicationForm({
       )}
 
       <fieldset className={styles.rowsBox}>
-        <legend className={styles.miniLabel}>კონცენტრაციები — როგორც შეფუთვაზე წერია</legend>
+        <legend className={styles.miniLabel}>ფორმები და კონცენტრაციები — სიროფი, აბი, სანთელი</legend>
         {concs.map((conc, index) => (
           <div key={index} className={styles.rowItem}>
             <div className={styles.rowFields}>
-              <Field label="მგ" value={conc.mg} onChange={(v) => updateConc(index, { mg: v })} placeholder="120" />
-              <Field label="მლ-ში" value={conc.ml} onChange={(v) => updateConc(index, { ml: v })} placeholder="5" />
+              <label className={styles.miniField}>
+                <span className={styles.miniLabel}>ფორმა</span>
+                <select
+                  value={conc.form}
+                  onChange={(e) => updateConc(index, { form: e.target.value as MedicationForm })}
+                  className={styles.input}
+                >
+                  {MEDICATION_FORMS.map((f) => (
+                    <option key={f.value} value={f.value}>
+                      {f.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Field
+                label={isLiquid(conc) ? 'მგ' : 'მგ ერთ ცალში'}
+                value={conc.mg}
+                onChange={(v) => updateConc(index, { mg: v })}
+                placeholder={isLiquid(conc) ? '120' : '125'}
+              />
+              {isLiquid(conc) && (
+                <Field label="მლ-ში" value={conc.ml} onChange={(v) => updateConc(index, { ml: v })} placeholder="5" />
+              )}
               <Field
                 label="აღწერა (არასავალდებულო)"
                 value={conc.label}
                 onChange={(v) => updateConc(index, { label: v })}
-                placeholder={`სიროფი ${autoLabel(conc)}`}
+                placeholder={autoLabel(conc)}
                 inputMode="text"
               />
             </div>
@@ -362,7 +400,7 @@ export function MedicationForm({
         <button
           type="button"
           className={styles.addRow}
-          onClick={() => setConcs((rows) => [...rows, { label: '', mg: '', ml: '' }])}
+          onClick={() => setConcs((rows) => [...rows, { label: '', mg: '', ml: '', form: 'SYRUP' }])}
         >
           + კონცენტრაციის დამატება
         </button>

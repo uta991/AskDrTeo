@@ -101,7 +101,9 @@ export function MedicationsSection() {
     const concentrations = parseRows(form.concentrations, (parts) => {
       const [label, mg, ml] = parts;
       if (!label || !mg || !ml) return null;
-      return { label, mg: num(mg), ml: num(ml) };
+      // ფორმა აღწერიდან — საიტის ადმინში ცალკე ირჩევა, აქ რომ არ დაიკარგოს
+      const form = /სანთელ/.test(label) ? 'SUPPOSITORY' : /(^|\s)აბ(ი|ებ)/.test(label) ? 'TABLET' : 'SYRUP';
+      return { label, mg: num(mg), ml: num(ml), form } as const;
     });
 
     if (!concentrations.length) {

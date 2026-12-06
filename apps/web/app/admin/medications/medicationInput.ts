@@ -16,7 +16,6 @@ export function toInput(m: Medication) {
     minAgeMonths: m.minAgeMonths,
     minWeightKg: m.minWeightKg,
     concentrations: m.concentrations,
-    doseUnit: m.doseUnit === 'MG' ? ('MG' as const) : ('ML' as const),
     note: m.note ?? undefined,
     sortOrder: m.sortOrder ?? 0,
   };
