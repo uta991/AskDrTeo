@@ -15,6 +15,7 @@ import { useEntitlements } from '@/features/entitlements/entitlements.store';
 import { useMedications } from '@/features/medications/medications.store';
 import {
   calculateDose,
+  checkCalculatorInput,
   DEFAULT_CALCULATOR_TEXTS,
   isLiquid,
   searchMedications,
@@ -64,8 +65,16 @@ export function CalculatorTab() {
     );
   }, [medication, weight, years, months, concIndex]);
 
-  const blocked = result && 'blocked' in result ? result.blocked : null;
-  const dose = result && !('blocked' in result) ? result : null;
+  // შედეგი მხოლოდ „გამოთვლაზე" ჩანს; ველის შეცვლისას ქრება
+  const inputsKey = `${medication?.slug}|${weight}|${years}|${months}|${concIndex}`;
+  const [calculatedFor, setCalculatedFor] = useState<string | null>(null);
+  // შეცდომაც მხოლოდ იმ მონაცემებზე ჩანს, რაზეც „გამოთვლას" დააჭირეს
+  const [checked, setChecked] = useState<{ key: string; error: string | null } | null>(null);
+  const inputError = checked?.key === inputsKey ? checked.error : null;
+  const shown = calculatedFor === inputsKey ? result : null;
+
+  const blocked = shown && 'blocked' in shown ? shown.blocked : null;
+  const dose = shown && !('blocked' in shown) ? shown : null;
 
   const range = (min: number, max: number, unit: string) =>
     min === max ? `${min} ${unit}` : `${min}–${max} ${unit}`;
@@ -135,11 +144,27 @@ export function CalculatorTab() {
               <Text style={styles.hint}>
                 შეამოწმეთ შეფუთვაზე — დოზა სწორედ ამაზეა დამოკიდებული.
               </Text>
+              <Button
+                title={DEFAULT_CALCULATOR_TEXTS.calculateButton}
+                onPress={() => {
+                  setEditing(null);
+                  const problem = checkCalculatorInput(
+                    Number(weight.replace(',', '.')),
+                    toMonths(years, months),
+                  );
+                  setChecked({ key: inputsKey, error: problem });
+                  setCalculatedFor(problem ? null : inputsKey);
+                }}
+                style={{ marginTop: spacing.md }}
+              />
             </AuthCard>
 
             {/* ── შედეგი ─────────────────────────────────────── */}
             <AuthCard style={styles.card}>
-              {!result && <Text style={styles.empty}>შეიყვანეთ წონა და ასაკი</Text>}
+              {!shown && !inputError && (
+                <Text style={styles.empty}>{DEFAULT_CALCULATOR_TEXTS.emptyPrompt}</Text>
+              )}
+              {!shown && !!inputError && <Text style={styles.blocked}>{inputError}</Text>}
 
               {!!blocked && <Text style={styles.blocked}>{blocked}</Text>}
 

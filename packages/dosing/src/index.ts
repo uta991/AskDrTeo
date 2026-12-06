@@ -89,7 +89,10 @@ export const DEFAULT_CALCULATOR_TEXTS = {
   monthsLabel: 'თვე',
   concentrationLabel: 'ფორმა და კონცენტრაცია — სიროფი, აბი, სანთელი',
   concentrationHint: 'შეამოწმეთ შეფუთვაზე — დოზა სწორედ ამაზეა დამოკიდებული.',
-  emptyPrompt: 'შეიყვანეთ წონა და ასაკი',
+  emptyPrompt: 'შეიყვანეთ წონა და ასაკი და დააჭირეთ „გამოთვლა“',
+  calculateButton: 'გამოთვლა',
+  weightMissing: 'ჩაწერეთ ბავშვის წონა — 0 კგ ვერ იქნება',
+  ageMissing: 'ჩაწერეთ ბავშვის ასაკი — 0 წელი და 0 თვე ვერ იქნება',
   singleDoseLabel: 'ერთჯერადი დოზა',
   intervalLabel: 'მიღების ინტერვალი',
   dailyMaxLabel: 'დღეში მაქსიმუმ',
@@ -104,6 +107,20 @@ export const DEFAULT_CALCULATOR_TEXTS = {
 } as const;
 
 export type CalculatorTexts = { -readonly [K in keyof typeof DEFAULT_CALCULATOR_TEXTS]: string };
+
+/**
+ * კალკულატორის ველების შემოწმება „გამოთვლაზე": წონა და ასაკი ნულზე
+ * მეტი უნდა იყოს. აბრუნებს შეცდომის ტექსტს ან null-ს.
+ */
+export function checkCalculatorInput(
+  weightKg: number,
+  ageMonths: number,
+  texts: Pick<CalculatorTexts, 'weightMissing' | 'ageMissing'> = DEFAULT_CALCULATOR_TEXTS,
+): string | null {
+  if (!Number.isFinite(weightKg) || weightKg <= 0) return texts.weightMissing;
+  if (!Number.isFinite(ageMonths) || ageMonths <= 0) return texts.ageMissing;
+  return null;
+}
 
 /** შენახული ტექსტები ნაგულისხმევთან — ცარიელი ან უცნობი ველი იგნორდება. */
 export function withDefaultTexts(stored?: Partial<Record<string, unknown>> | null): CalculatorTexts {

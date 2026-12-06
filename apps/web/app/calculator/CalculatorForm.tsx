@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from 'react';
 import {
   calculateDose,
+  checkCalculatorInput,
   isLiquid,
   searchMedications,
   type CalculatorTexts,
@@ -142,8 +143,18 @@ export function CalculatorForm({
     );
   }, [medication, weight, years, months, concIndex, texts]);
 
-  const blocked = result && 'blocked' in result ? result.blocked : null;
-  const dose = result && !('blocked' in result) ? result : null;
+  // შედეგი მხოლოდ „გამოთვლაზე" ჩანს; ველის შეცვლისას ქრება, რომ ძველი
+  // რიცხვი ახალ მონაცემად არ წაიკითხონ
+  const formId = useId();
+  const inputsKey = `${medication?.slug}|${weight}|${years}|${months}|${concIndex}`;
+  const [calculatedFor, setCalculatedFor] = useState<string | null>(null);
+  // შეცდომაც მხოლოდ იმ მონაცემებზე ჩანს, რაზეც „გამოთვლას" დააჭირეს
+  const [checked, setChecked] = useState<{ key: string; error: string | null } | null>(null);
+  const inputError = checked?.key === inputsKey ? checked.error : null;
+  const shown = calculatedFor === inputsKey ? result : null;
+
+  const blocked = shown && 'blocked' in shown ? shown.blocked : null;
+  const dose = shown && !('blocked' in shown) ? shown : null;
 
   // აბსა და სანთელზე მლ არაფერს ნიშნავს — დოზა მგ-ში ჩანს
   const conc = medication?.concentrations[concIndex];
@@ -158,7 +169,15 @@ export function CalculatorForm({
 
   return (
     <div className={styles.wrapper}>
-      <form className={styles.form} onSubmit={(e) => e.preventDefault()}>
+      <form
+        className={styles.form}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const problem = checkCalculatorInput(Number(weight.replace(',', '.')), toMonths(years, months), texts);
+          setChecked({ key: inputsKey, error: problem });
+          setCalculatedFor(problem ? null : inputsKey);
+        }}
+      >
         <label className={styles.field}>
           <span className={styles.label}>{texts.medicationLabel}</span>
           <MedicationSearch
@@ -208,25 +227,35 @@ export function CalculatorForm({
           </label>
         </div>
 
-        <label className={styles.field}>
-          <span className={styles.label}>{texts.concentrationLabel}</span>
-          <select
-            value={concIndex}
-            onChange={(event) => setConcIndex(Number(event.target.value))}
-            className={styles.input}
-          >
-            {medication.concentrations.map((c, index) => (
-              <option key={c.label} value={index}>
-                {c.label}
-              </option>
-            ))}
-          </select>
+        <div className={styles.field}>
+          <label htmlFor={`${formId}-conc`} className={styles.label}>
+            {texts.concentrationLabel}
+          </label>
+          {/* „გამოთვლა" ფორმის გვერდით — ბოლო ველის შევსებისთანავე ხელთაა */}
+          <div className={styles.concRow}>
+            <select
+              id={`${formId}-conc`}
+              value={concIndex}
+              onChange={(event) => setConcIndex(Number(event.target.value))}
+              className={styles.input}
+            >
+              {medication.concentrations.map((c, index) => (
+                <option key={c.label} value={index}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+            <button type="submit" className={styles.calculate}>
+              {texts.calculateButton}
+            </button>
+          </div>
           <span className={styles.hint}>{texts.concentrationHint}</span>
-        </label>
+        </div>
       </form>
 
       <section className={styles.result}>
-        {!result && <p className={styles.placeholder}>{texts.emptyPrompt}</p>}
+        {!shown && !inputError && <p className={styles.placeholder}>{texts.emptyPrompt}</p>}
+        {!shown && !!inputError && <p className={styles.blocked}>{inputError}</p>}
 
         {!!blocked && <p className={styles.blocked}>{blocked}</p>}
 
