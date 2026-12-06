@@ -84,6 +84,8 @@ export class DiagnosesService {
       where: { name: diagnosisName.trim(), isActive: true },
       include: {
         medications: {
+          // წაშლილი წამალი რჩევაში აღარ ჩნდება
+          where: { medication: { deletedAt: null } },
           orderBy: { position: 'asc' },
           include: { medication: true },
         },

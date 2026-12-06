@@ -42,6 +42,8 @@ export interface Medication {
   /** ამ წონაზე ნაკლებზე დოზა არ გამოითვლება — ინდივიდუალური დანიშვნაა */
   minWeightKg: number;
   concentrations: Concentration[];
+  /** კალკულატორი დოზას რაში აჩვენებს: ML — მლ (სიროფი), MG — მგ (ტაბლეტი). ნაგულისხმევი ML */
+  doseUnit?: 'ML' | 'MG' | string;
   isActive?: boolean;
   sortOrder?: number;
   /** ეკრანზე გამოსატანი განმარტება */

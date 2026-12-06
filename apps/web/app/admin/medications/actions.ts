@@ -25,6 +25,8 @@ export interface MedicationInput {
   minAgeMonths: number;
   minWeightKg: number;
   concentrations: { label: string; mg: number; ml: number }[];
+  /** კალკულატორი რაში აჩვენებს დოზას */
+  doseUnit?: 'ML' | 'MG';
   note?: string;
   sortOrder: number;
   /** მხოლოდ რედაქტირებისას — კალკულატორში ჩანს თუ არა */

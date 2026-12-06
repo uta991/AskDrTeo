@@ -218,6 +218,9 @@ export class MedicationsService {
       minAgeMonths: dto.minAgeMonths ?? 0,
       minWeightKg: dto.minWeightKg ?? 0,
       concentrations: dto.concentrations as object[],
+      // ძველი ფორმები ამ ველს არ აგზავნიან — მაშინ შენახული რჩება
+      // TODO(doseUnit): ბაზის ველი ჯერ არ არის — მიგრაციის შემდეგ ჩაირთვება
+      // ...(dto.doseUnit ? { doseUnit: dto.doseUnit } : {}),
       note: dto.note?.trim() || null,
       sortOrder: dto.sortOrder ?? 0,
     };

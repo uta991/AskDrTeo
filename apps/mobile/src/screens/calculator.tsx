@@ -121,6 +121,8 @@ export function CalculatorTab() {
                 </View>
               </View>
 
+              {medication.doseUnit !== 'MG' && (
+                <>
               <SelectField
                 label="პრეპარატის კონცენტრაცია"
                 value={medication.concentrations[concIndex]?.label ?? '—'}
@@ -129,6 +131,8 @@ export function CalculatorTab() {
               <Text style={styles.hint}>
                 შეამოწმეთ შეფუთვაზე — მილილიტრი სწორედ ამაზეა დამოკიდებული.
               </Text>
+                </>
+              )}
             </AuthCard>
 
             {/* ── შედეგი ─────────────────────────────────────── */}
@@ -140,12 +144,21 @@ export function CalculatorTab() {
               {!!dose && (
                 <>
                   <Text style={styles.doseLabel}>ერთჯერადი დოზა</Text>
-                  <Text style={styles.doseMl}>
-                    {range(dose.singleMlMin ?? 0, dose.singleMlMax ?? 0, 'მლ')}
-                  </Text>
-                  <Text style={styles.doseMg}>
-                    {range(dose.singleMgMin, dose.singleMgMax, 'მგ')}
-                  </Text>
+                  {medication.doseUnit === 'MG' ? (
+                    // ტაბლეტი / სანთელი — მლ აქ არაფერს ნიშნავს
+                    <Text style={styles.doseMl}>
+                      {range(dose.singleMgMin, dose.singleMgMax, 'მგ')}
+                    </Text>
+                  ) : (
+                    <>
+                      <Text style={styles.doseMl}>
+                        {range(dose.singleMlMin ?? 0, dose.singleMlMax ?? 0, 'მლ')}
+                      </Text>
+                      <Text style={styles.doseMg}>
+                        {range(dose.singleMgMin, dose.singleMgMax, 'მგ')}
+                      </Text>
+                    </>
+                  )}
 
                   <View style={styles.facts}>
                     <Fact

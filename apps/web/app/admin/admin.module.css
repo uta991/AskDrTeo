@@ -1281,3 +1281,16 @@ button.badgeOff {
   opacity: 0.35;
   cursor: default;
 }
+
+/* ფორმულის ველები — ჩარჩოთი, რომ ჩანდეს სად იწერება */
+.formulaInput {
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.formulaTitle {
+  font-size: 1.05rem;
+}

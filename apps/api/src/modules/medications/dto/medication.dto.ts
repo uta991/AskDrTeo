@@ -4,6 +4,7 @@ import {
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -79,6 +80,10 @@ export class CreateMedicationDto {
 
   @IsOptional() @IsString() @MaxLength(300)
   note?: string;
+
+  /** კალკულატორი რაში აჩვენებს დოზას */
+  @IsOptional() @IsIn(['ML', 'MG'], { message: 'ერთეული: მლ ან მგ' })
+  doseUnit?: 'ML' | 'MG';
 
   @IsOptional() @Type(() => Number) @IsInt() @Min(0)
   sortOrder?: number;

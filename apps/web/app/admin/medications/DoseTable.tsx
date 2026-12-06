@@ -8,8 +8,7 @@ import styles from '../admin.module.css';
 
 const WEIGHTS = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 25, 28, 30, 35, 40, 50];
 
-const range = (min?: number, max?: number) =>
-  min === undefined ? '—' : min === max ? String(min) : `${min}–${max}`;
+const range = (min?: number, max?: number) => (min === undefined ? '—' : min === max ? String(min) : `${min}–${max}`);
 
 const round = (value: number, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits;
 
@@ -233,6 +232,147 @@ function Concentrations({
   );
 }
 
+/** მგ/მლ არჩევანი ბაზის ველს ელოდება (doseUnit) — მიგრაციამდე დამალულია */
+const DOSE_UNIT_READY = false;
+
+const TIMES = [1, 2, 3, 4, 6, 8, 12, 24];
+
+/**
+ * ფორმულა — ადმინი თვითონ წერს ისე, როგორც ექიმი ამბობს:
+ * „10–15 მგ 1 კგ-ზე, ყოველ 6 საათში ერთხელ (დღეში 4-ჯერ)".
+ * 10 კგ-ზე ეს 100–150 მგ-ს იძლევა. ქვემოთ ცხრილი მაშინვე თავიდან ითვლება.
+ */
+function Formula({ draft, onChange }: { draft: Medication; onChange: (patch: Partial<Medication>) => void }) {
+  const doseText = () => range(round(draft.mgPerKgMin ?? 0, 3), round(draft.mgPerKgMax ?? 0, 3));
+  const hoursText = () => range(draft.intervalHoursMin, draft.intervalHoursMax);
+  const timesText = () => {
+    const most = Math.max(1, Math.floor(24 / draft.intervalHoursMin));
+    const least = Math.max(1, Math.floor(24 / draft.intervalHoursMax));
+    return range(least, most);
+  };
+
+  const [dose, setDose] = useState(doseText);
+  const [kg, setKg] = useState('1');
+  const [hours, setHours] = useState(hoursText);
+  const [times, setTimes] = useState(timesText);
+  const [error, setError] = useState<string | null>(null);
+
+  // ცხრილიდან შეცვლისას ველები ახლდება
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setDose(doseText()), [draft.mgPerKgMin, draft.mgPerKgMax]);
+  useEffect(() => {
+    setHours(hoursText());
+    setTimes(timesText());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft.intervalHoursMin, draft.intervalHoursMax]);
+
+  /** მგ და კგ → ერთჯერადი მგ/კგ */
+  const applyDose = () => {
+    const mg = parseRange(dose);
+    const perKg = Number(kg.replace(',', '.'));
+    if (!mg) return setError('რამდენი მგ — მაგ. 15 ან 10–15');
+    if (!Number.isFinite(perKg) || perKg <= 0) return setError('რამდენ კგ-ზე — მაგ. 1');
+    setError(null);
+    setKg('1');
+    onChange({
+      mgPerKgMin: round(mg[0] / perKg, 3),
+      mgPerKgMax: round(mg[1] / perKg, 3),
+    });
+  };
+
+  /** ყოველ N საათში */
+  const applyHours = () => {
+    const h = parseRange(hours);
+    if (!h || h.some((x) => !Number.isInteger(x) || x > 72)) {
+      return setError('რამდენ საათში ერთხელ — მთელი რიცხვი, მაგ. 6 ან 6–8');
+    }
+    setError(null);
+    onChange({ intervalHoursMin: h[0], intervalHoursMax: h[1] });
+  };
+
+  /** დღეში N-ჯერ → ინტერვალი 24 ÷ N */
+  const applyTimes = () => {
+    const t = parseRange(times);
+    if (!t || t.some((x) => !TIMES.includes(x))) {
+      return setError('დღეში რამდენჯერ: 1, 2, 3, 4, 6, 8, 12 ან 24');
+    }
+    setError(null);
+    // მეტჯერ მიღება = უფრო მოკლე ინტერვალი
+    onChange({ intervalHoursMin: 24 / t[1], intervalHoursMax: 24 / t[0] });
+  };
+
+  const field = (value: string, set: (v: string) => void, apply: () => void, label: string) => (
+    <input
+      value={value}
+      inputMode="decimal"
+      aria-label={label}
+      onChange={(e) => set(e.target.value)}
+      onBlur={apply}
+      onKeyDown={(e) => e.key === 'Enter' && apply()}
+      className={`${styles.cellInput} ${styles.concNumber} ${styles.formulaInput}`}
+    />
+  );
+
+  const byWeight = draft.dosingType === 'PER_KG';
+
+  const example = (kgExample: number) =>
+    range(round((draft.mgPerKgMin ?? 0) * kgExample, 1), round((draft.mgPerKgMax ?? 0) * kgExample, 1));
+
+  return (
+    <div className={styles.concBox}>
+      <strong className={`${styles.concTitle} ${styles.formulaTitle}`}>ფორმულა</strong>
+      <div className={styles.concRow}>
+        <span>დოზა ითვლება:</span>
+        <label className={styles.inlineField}>
+          <input type="radio" checked={byWeight} onChange={() => onChange({ dosingType: 'PER_KG' })} />
+          წონით (მგ კგ-ზე)
+        </label>
+        <label className={styles.inlineField}>
+          <input type="radio" checked={!byWeight} onChange={() => onChange({ dosingType: 'BY_AGE' })} />
+          ასაკით (ცხრილით)
+        </label>
+      </div>
+      <div className={styles.concRow}>
+        {byWeight ? (
+          <>
+            {field(dose, setDose, applyDose, 'რამდენი მგ')}
+            <span>მგ</span>
+            {field(kg, setKg, applyDose, 'რამდენ კგ-ზე')}
+            <span>კგ-ზე,</span>
+          </>
+        ) : (
+          <span>დოზა ასაკის მიხედვით — ქვემოთ ცხრილში იცვლება,</span>
+        )}
+        <span>ყოველ</span>
+        {field(hours, setHours, applyHours, 'რამდენ საათში')}
+        <span>საათში ერთხელ — ანუ დღეში</span>
+        {field(times, setTimes, applyTimes, 'დღეში რამდენჯერ')}
+        <span>-ჯერ</span>
+      </div>
+      {byWeight && (
+        <span className={styles.miniLabel}>
+          მაგალითად 10 კგ-ზე: {example(10)} მგ ერთ მიღებაზე · 20 კგ-ზე: {example(20)} მგ
+        </span>
+      )}
+
+      {DOSE_UNIT_READY && (
+      <div className={styles.concRow}>
+        <span>კალკულატორმა დოზა აჩვენოს:</span>
+        <label className={styles.inlineField}>
+          <input type="radio" checked={draft.doseUnit !== 'MG'} onChange={() => onChange({ doseUnit: 'ML' })} />
+          მლ-ში (სიროფი, წვეთები)
+        </label>
+        <label className={styles.inlineField}>
+          <input type="radio" checked={draft.doseUnit === 'MG'} onChange={() => onChange({ doseUnit: 'MG' })} />
+          მგ-ში (ტაბლეტი, სანთელი)
+        </label>
+      </div>
+      )}
+      {!!error && <span className={styles.fieldError}>{error}</span>}
+    </div>
+  );
+}
+
 /** რა შეიცვალა ფორმულაში — ადმინი შენახვამდე ხედავს. */
 function changes(before: Medication, after: Medication): string[] {
   const list: string[] = [];
@@ -250,6 +390,12 @@ function changes(before: Medication, after: Medication): string[] {
       `ინტერვალი: ${range(before.intervalHoursMin, before.intervalHoursMax)} → ${range(after.intervalHoursMin, after.intervalHoursMax)} სთ`,
     );
   }
+  if (before.dosingType !== after.dosingType) {
+    list.push(`ითვლება: ${after.dosingType === 'PER_KG' ? 'წონით' : 'ასაკით'}`);
+  }
+  if ((before.doseUnit === 'MG') !== (after.doseUnit === 'MG')) {
+    list.push(`კალკულატორი აჩვენებს: ${after.doseUnit === 'MG' ? 'მგ-ში' : 'მლ-ში'}`);
+  }
   if (before.maxDailyMg !== after.maxDailyMg) list.push(`დღეში მაქს.: ${before.maxDailyMg} → ${after.maxDailyMg} მგ`);
   const label = (c: { label: string }) => c.label;
   const was = before.concentrations.map(label);
@@ -258,7 +404,11 @@ function changes(before: Medication, after: Medication): string[] {
   const added = now.filter((l) => !was.includes(l));
   if (removed.length) list.push(`წაიშალა: ${removed.join(', ')}`);
   if (added.length) list.push(`დაემატა: ${added.join(', ')}`);
-  if (!removed.length && !added.length && JSON.stringify(before.concentrations) !== JSON.stringify(after.concentrations)) {
+  if (
+    !removed.length &&
+    !added.length &&
+    JSON.stringify(before.concentrations) !== JSON.stringify(after.concentrations)
+  ) {
     list.push('კონცენტრაციები შეიცვალა');
   }
   return list;
@@ -271,8 +421,8 @@ function changes(before: Medication, after: Medication): string[] {
  * ცხრილი მაშინვე თავიდან ითვლება. შენახვამდე ჩანს, რა შეიცვალა.
  */
 export function DoseTable({ medication, texts }: { medication: Medication; texts: CalculatorTexts }) {
-  const perKg = medication.dosingType === 'PER_KG';
   const [draft, setDraft] = useState<Medication>(medication);
+  const perKg = draft.dosingType === 'PER_KG';
   const [age, setAge] = useState(String(Math.max(medication.minAgeMonths, 12)));
   const [weight, setWeight] = useState(String(Math.max(medication.minWeightKg, 12)));
   const [state, setState] = useState<MedicationState>({});
@@ -282,7 +432,13 @@ export function DoseTable({ medication, texts }: { medication: Medication; texts
   const dirty = pending_.length > 0;
 
   const rows = perKg
-    ? WEIGHTS.map((kg) => ({ key: `${kg}`, label: `${kg} კგ`, kg, months: Number(age) || 0, band: -1 }))
+    ? WEIGHTS.map((kg) => ({
+        key: `${kg}`,
+        label: `${kg} კგ`,
+        kg,
+        months: Number(age) || 0,
+        band: -1,
+      }))
     : (draft.ageBands ?? []).map((band, index, bands) => {
         const from = index ? bands[index - 1].untilMonths : 0;
         return {
@@ -298,7 +454,11 @@ export function DoseTable({ medication, texts }: { medication: Medication; texts
   const setDoseMg = (row: (typeof rows)[number], minMg: number, maxMg: number) => {
     setState({});
     if (perKg) {
-      setDraft((prev) => ({ ...prev, mgPerKgMin: round(minMg / row.kg, 3), mgPerKgMax: round(maxMg / row.kg, 3) }));
+      setDraft((prev) => ({
+        ...prev,
+        mgPerKgMin: round(minMg / row.kg, 3),
+        mgPerKgMax: round(maxMg / row.kg, 3),
+      }));
     } else {
       setDraft((prev) => ({
         ...prev,
@@ -321,6 +481,13 @@ export function DoseTable({ medication, texts }: { medication: Medication; texts
           />
         </label>
       </div>
+      <Formula
+        draft={draft}
+        onChange={(patch) => {
+          setState({});
+          setDraft((prev) => ({ ...prev, ...patch }));
+        }}
+      />
       <Concentrations
         items={draft.concentrations}
         onChange={(next) => {
@@ -442,7 +609,11 @@ export function DoseTable({ medication, texts }: { medication: Medication; texts
                         const times = Number(raw.replace(/[^\d]/g, ''));
                         if (!times || times > 24 || 24 % times) return 'დღეში: 1, 2, 3, 4, 6, 8, 12 ან 24-ჯერ';
                         setState({});
-                        setDraft((prev) => ({ ...prev, intervalHoursMin: 24 / times, intervalHoursMax: 24 / times }));
+                        setDraft((prev) => ({
+                          ...prev,
+                          intervalHoursMin: 24 / times,
+                          intervalHoursMax: 24 / times,
+                        }));
                         return null;
                       }}
                     />
