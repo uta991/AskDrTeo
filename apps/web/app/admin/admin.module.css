@@ -945,3 +945,136 @@
     grid-template-columns: 1fr;
   }
 }
+
+.tableScroll {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.dataTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.dataTable th,
+.dataTable td {
+  padding: 9px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+.dataTable th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.medTable td {
+  min-width: 70px;
+}
+
+.medTableRow {
+  cursor: pointer;
+}
+
+.medTableRow:hover,
+.medTableRowOpen {
+  background: var(--surface-muted);
+}
+
+.medTableDetails > td {
+  padding: 16px;
+  background: var(--surface-muted);
+}
+
+.noteCell {
+  min-width: 180px;
+  color: var(--text-secondary);
+}
+
+.medDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.medDetailsTitle {
+  font-size: 15px;
+}
+
+.doseTableBox {
+  display: flex;
+  flex-direction: column;
+}
+
+.doseTableHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.inlineField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.inlineInput {
+  width: 72px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.blockedRow td {
+  color: var(--danger);
+}
+
+.cappedRow td {
+  background: rgba(242, 212, 138, 0.25);
+}
+
+.textsBox {
+  margin: 32px 0;
+}
+
+.textsSummary {
+  cursor: pointer;
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.resetLink {
+  margin-left: 8px;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--primary-text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.doseTableBox .dataTable td {
+  padding: 6px 10px;
+  white-space: nowrap;
+}

@@ -144,7 +144,7 @@ export function UserMenu({ user }: { user: SessionUser | null }) {
                     <Link href="/profile" className={styles.item} role="menuitem">
                       პრომო კოდები
                     </Link>
-                    <Link href="/profile" className={styles.item} role="menuitem">
+                    <Link href="/admin/medications" className={styles.item} role="menuitem">
                       წამლების ცნობარი
                     </Link>
                   </>

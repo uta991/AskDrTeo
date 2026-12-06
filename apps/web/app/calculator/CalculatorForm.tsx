@@ -1,7 +1,12 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
-import { calculateDose, searchMedications, type Medication } from '@/lib/medications';
+import {
+  calculateDose,
+  searchMedications,
+  type CalculatorTexts,
+  type Medication,
+} from '@/lib/medications';
 import styles from './calculator.module.css';
 
 /** წლები და თვეები ერთ რიცხვში — ცნობარი თვეებში ითვლის. */
@@ -19,10 +24,12 @@ function MedicationSearch({
   medications,
   selected,
   onSelect,
+  texts,
 }: {
   medications: Medication[];
   selected: Medication;
   onSelect: (slug: string) => void;
+  texts: CalculatorTexts;
 }) {
   const listId = useId();
   const [query, setQuery] = useState(selected.name);
@@ -48,7 +55,7 @@ function MedicationSearch({
         aria-controls={listId}
         aria-autocomplete="list"
         autoComplete="off"
-        placeholder="ჩაწერეთ წამლის სახელი"
+        placeholder={texts.medicationPlaceholder}
         className={styles.input}
         onFocus={(event) => {
           event.currentTarget.select();
@@ -84,7 +91,7 @@ function MedicationSearch({
 
       {open && (
         <ul id={listId} role="listbox" className={styles.suggestions}>
-          {!suggestions.length && <li className={styles.noMatch}>ასეთი წამალი ცნობარში არ არის</li>}
+          {!suggestions.length && <li className={styles.noMatch}>{texts.noMatch}</li>}
           {suggestions.map((medication, index) => (
             <li
               key={medication.slug}
@@ -104,7 +111,13 @@ function MedicationSearch({
   );
 }
 
-export function CalculatorForm({ medications }: { medications: Medication[] }) {
+export function CalculatorForm({
+  medications,
+  texts,
+}: {
+  medications: Medication[];
+  texts: CalculatorTexts;
+}) {
   const [medKey, setMedKey] = useState(medications[0]?.slug ?? '');
   const [weight, setWeight] = useState('');
   const [years, setYears] = useState('');
@@ -124,8 +137,9 @@ export function CalculatorForm({ medications }: { medications: Medication[] }) {
       kg,
       toMonths(years, months),
       medication.concentrations[concIndex],
+      texts,
     );
-  }, [medication, weight, years, months, concIndex]);
+  }, [medication, weight, years, months, concIndex, texts]);
 
   const blocked = result && 'blocked' in result ? result.blocked : null;
   const dose = result && !('blocked' in result) ? result : null;
@@ -141,10 +155,11 @@ export function CalculatorForm({ medications }: { medications: Medication[] }) {
     <div className={styles.wrapper}>
       <form className={styles.form} onSubmit={(e) => e.preventDefault()}>
         <label className={styles.field}>
-          <span className={styles.label}>წამალი</span>
+          <span className={styles.label}>{texts.medicationLabel}</span>
           <MedicationSearch
             medications={medications}
             selected={medication}
+            texts={texts}
             onSelect={(slug) => {
               setMedKey(slug);
               setConcIndex(0);
@@ -153,7 +168,7 @@ export function CalculatorForm({ medications }: { medications: Medication[] }) {
         </label>
 
         <label className={styles.field}>
-          <span className={styles.label}>ბავშვის წონა (კგ)</span>
+          <span className={styles.label}>{texts.weightLabel}</span>
           <input
             value={weight}
             onChange={(event) => setWeight(event.target.value)}
@@ -165,7 +180,7 @@ export function CalculatorForm({ medications }: { medications: Medication[] }) {
 
         <div className={styles.row}>
           <label className={styles.field}>
-            <span className={styles.label}>ასაკი — წელი</span>
+            <span className={styles.label}>{texts.yearsLabel}</span>
             <input
               value={years}
               onChange={(event) => setYears(event.target.value)}
@@ -176,7 +191,7 @@ export function CalculatorForm({ medications }: { medications: Medication[] }) {
           </label>
 
           <label className={styles.field}>
-            <span className={styles.label}>თვე</span>
+            <span className={styles.label}>{texts.monthsLabel}</span>
             <input
               value={months}
               onChange={(event) => setMonths(event.target.value)}
@@ -188,7 +203,7 @@ export function CalculatorForm({ medications }: { medications: Medication[] }) {
         </div>
 
         <label className={styles.field}>
-          <span className={styles.label}>პრეპარატის კონცენტრაცია</span>
+          <span className={styles.label}>{texts.concentrationLabel}</span>
           <select
             value={concIndex}
             onChange={(event) => setConcIndex(Number(event.target.value))}
@@ -200,21 +215,19 @@ export function CalculatorForm({ medications }: { medications: Medication[] }) {
               </option>
             ))}
           </select>
-          <span className={styles.hint}>
-            შეამოწმეთ შეფუთვაზე — მილილიტრი სწორედ ამაზეა დამოკიდებული.
-          </span>
+          <span className={styles.hint}>{texts.concentrationHint}</span>
         </label>
       </form>
 
       <section className={styles.result}>
-        {!result && <p className={styles.placeholder}>შეიყვანეთ წონა და ასაკი</p>}
+        {!result && <p className={styles.placeholder}>{texts.emptyPrompt}</p>}
 
         {!!blocked && <p className={styles.blocked}>{blocked}</p>}
 
         {!!dose && (
           <>
             <div className={styles.doseBlock}>
-              <div className={styles.doseLabel}>ერთჯერადი დოზა</div>
+              <div className={styles.doseLabel}>{texts.singleDoseLabel}</div>
               <div className={styles.doseMl}>
                 {range(dose.singleMlMin ?? 0, dose.singleMlMax ?? 0, 'მლ')}
               </div>
@@ -225,7 +238,7 @@ export function CalculatorForm({ medications }: { medications: Medication[] }) {
 
             <dl className={styles.facts}>
               <div>
-                <dt>მიღების ინტერვალი</dt>
+                <dt>{texts.intervalLabel}</dt>
                 <dd>
                   {medication.intervalHoursMin === medication.intervalHoursMax
                     ? `${medication.intervalHoursMin} საათში ერთხელ`
@@ -233,14 +246,14 @@ export function CalculatorForm({ medications }: { medications: Medication[] }) {
                 </dd>
               </div>
               <div>
-                <dt>დღეში მაქსიმუმ</dt>
+                <dt>{texts.dailyMaxLabel}</dt>
                 <dd>
                   {dose.dosesPerDay} მიღება · {dose.dailyMaxMg} მგ
                 </dd>
               </div>
               {!!dose.bandLabel && (
                 <div>
-                  <dt>ასაკობრივი საფეხური</dt>
+                  <dt>{texts.bandLabel}</dt>
                   <dd>{dose.bandLabel}</dd>
                 </div>
               )}
@@ -256,10 +269,7 @@ export function CalculatorForm({ medications }: { medications: Medication[] }) {
 
         {!!medication.note && <p className={styles.note}>{medication.note}</p>}
 
-        <p className={styles.disclaimer}>
-          გამოთვლა საორიენტაციოა და ექიმის დანიშნულებას არ ცვლის. ზუსტი დოზა
-          დიაგნოზზე, თანმხლებ დაავადებებსა და სხვა მედიკამენტებზეა დამოკიდებული.
-        </p>
+        <p className={styles.disclaimer}>{texts.disclaimer}</p>
       </section>
     </div>
   );

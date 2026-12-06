@@ -1,9 +1,10 @@
 import { redirect } from 'next/navigation';
 import { apiFetch, getSessionUser } from '@/lib/session';
-import type { Medication } from '@/lib/medications';
+import { withDefaultTexts, type CalculatorTexts, type Medication } from '@/lib/medications';
 import { AdminNav } from '../AdminNav';
 import { AddMedication } from './AddMedication';
-import { MedicationList } from './MedicationList';
+import { CalculatorTextsForm } from './CalculatorTextsForm';
+import { MedicationTable } from './MedicationTable';
 import styles from '../admin.module.css';
 
 export const metadata = { title: 'წამლების ცნობარი — AskDrTeo' };
@@ -15,7 +16,11 @@ export default async function AdminMedicationsPage() {
   // დოზირება სამედიცინო შინაარსია — ოპერატორსა და მშობელს არ ეკუთვნის
   if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') redirect('/admin');
 
-  const medications = await apiFetch<Medication[]>('/admin/medications');
+  const [medications, stored] = await Promise.all([
+    apiFetch<Medication[]>('/admin/medications'),
+    apiFetch<CalculatorTexts>('/admin/medications/texts'),
+  ]);
+  const texts = withDefaultTexts(stored);
 
   return (
     <main className={styles.page}>
@@ -26,13 +31,21 @@ export default async function AdminMedicationsPage() {
           წამლების ცნობარი <span className={styles.count}>({medications?.length ?? 0})</span>
         </h2>
         <p className={styles.hint}>
-          კალკულატორი ზუსტად ამ მონაცემებით ითვლის. შეცდომა პირდაპირ დოზაზე
-          აისახება — შეყვანამდე გადაამოწმეთ.
+          კალკულატორი ზუსტად ამ მონაცემებით ითვლის. წამალზე დაჭერით ნახავთ, რას
+          აჩვენებს კალკულატორი ყველა წონაზე, და შეცვლით ნებისმიერ მონაცემს.
         </p>
 
         <AddMedication />
 
-        <MedicationList medications={medications ?? []} />
+        <MedicationTable medications={medications ?? []} texts={texts} />
+
+        <details className={styles.textsBox}>
+          <summary className={styles.textsSummary}>კალკულატორის ტექსტები</summary>
+          <p className={styles.hint}>
+            ყველაფერი, რაც მშობელს კალკულატორში უწერია. ცარიელი ველი ნაგულისხმევ ტექსტს აბრუნებს.
+          </p>
+          <CalculatorTextsForm texts={texts} />
+        </details>
       </div>
     </main>
   );

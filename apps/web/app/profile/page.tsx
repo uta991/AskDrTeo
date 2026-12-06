@@ -1,15 +1,12 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { apiFetch, getSessionUser } from '@/lib/session';
-import type { Medication } from '@/lib/medications';
 import { SunLogo } from '../components/Brand';
 import { UserMenu } from '../components/UserMenu';
 import { UserCard, type AdminUser, type PlanOption } from '../admin/UserCard';
 import { CreateStaffForm } from '../admin/staff/CreateStaffForm';
 import { CreatePromoForm } from '../admin/promo/CreatePromoForm';
 import { PromoRow, type PromoCode } from '../admin/promo/PromoRow';
-import { AddMedication } from '../admin/medications/AddMedication';
-import { MedicationRow } from '../admin/medications/MedicationRow';
 import { UserSearch } from '../admin/users/UserSearch';
 import { PromoRedeem } from '../account/PromoRedeem';
 import { Conclusions, type Conclusion } from './Conclusions';
@@ -50,7 +47,7 @@ export default async function ProfilePage({
   const params = new URLSearchParams({ role: 'PARENT', perPage: '50' });
   if (q.trim()) params.set('search', q.trim());
 
-  const [parents, staff, plans, promos, medications, conclusions, me, myChildren] = await Promise.all([
+  const [parents, staff, plans, promos, conclusions, me, myChildren] = await Promise.all([
     isStaff ? apiFetch<{ items: AdminUser[]; total: number }>(`/admin/users?${params}`) : null,
     isSuperAdmin
       ? apiFetch<{ items: AdminUser[] }>(
@@ -59,7 +56,6 @@ export default async function ProfilePage({
       : null,
     apiFetch<PlanOption[]>('/plans'),
     canManageContent ? apiFetch<PromoCode[]>('/admin/promo') : null,
-    canManageContent ? apiFetch<Medication[]>('/admin/medications') : null,
     // დასკვნები მშობლისაა — პერსონალი მათ მომხმარებლის ბარათში ხედავს
     isStaff ? null : apiFetch<Conclusion[]>('/video-visits/conclusions'),
     isStaff ? null : apiFetch<{ marketingConsent: boolean }>('/auth/me'),
@@ -248,26 +244,6 @@ export default async function ProfilePage({
           </section>
         )}
 
-        {/* ── წამლების ცნობარი ────────────────────────────────── */}
-        {canManageContent && (
-          <section className="card">
-            <h2 className={styles.sectionTitle}>
-              წამლების ცნობარი{' '}
-              <span className={styles.count}>({medications?.length ?? 0})</span>
-            </h2>
-            <p className={styles.hint}>
-              კალკულატორი ზუსტად ამ მონაცემებით ითვლის — შეყვანამდე გადაამოწმეთ.
-            </p>
-
-            <AddMedication />
-
-            <div className={styles.list}>
-              {(medications ?? []).map((medication) => (
-                <MedicationRow key={medication.id} medication={medication} />
-              ))}
-            </div>
-          </section>
-        )}
       </div>
     </main>
   );

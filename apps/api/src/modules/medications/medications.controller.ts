@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
@@ -28,6 +29,13 @@ export class MedicationsController {
   list() {
     return this.medications.listActive();
   }
+
+  @Get('texts')
+  @RequireFeature('dose_calculator')
+  @ApiOperation({ summary: 'კალკულატორის ტექსტები (ადმინი ცვლის)' })
+  texts() {
+    return this.medications.texts();
+  }
 }
 
 /**
@@ -45,6 +53,19 @@ export class AdminMedicationsController {
   @RequirePermission('admin.manage')
   listAll() {
     return this.medications.listAll();
+  }
+
+  @Get('texts')
+  @RequirePermission('admin.manage')
+  texts() {
+    return this.medications.texts();
+  }
+
+  @Put('texts')
+  @RequirePermission('admin.manage')
+  @ApiOperation({ summary: 'კალკულატორის ტექსტების შეცვლა' })
+  saveTexts(@Body() body: Record<string, unknown>, @CurrentUser('id') actorId: string) {
+    return this.medications.saveTexts(body ?? {}, actorId);
   }
 
   @Post()

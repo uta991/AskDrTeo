@@ -84,6 +84,14 @@ export function AdminNav({
         </Link>
 
         {/* ცნობარის რედაქტირება ოპერატორს არ ეკუთვნის — დოზირებაა */}
+        {(user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && (
+          <Link
+            href="/admin/medications"
+            className={active === 'medications' ? styles.tabActive : styles.tab}
+          >
+            წამლები
+          </Link>
+        )}
 
         {/* გზამკვლევები სამედიცინო ტექსტია — ოპერატორს ტაბი არ უჩანს */}
         {(user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') && (

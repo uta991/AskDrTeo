@@ -48,6 +48,52 @@ export interface Medication {
   note?: string | null;
 }
 
+/**
+ * კალკულატორის ყველა ტექსტი — ადმინი ცვლის პანელიდან.
+ *
+ * `{name}`, `{months}`, `{mg}` — ჩასასმელი მნიშვნელობები. ის, რაც ადმინს
+ * არ შეუცვლია, აქაური ნაგულისხმევით რჩება.
+ */
+export const DEFAULT_CALCULATOR_TEXTS = {
+  title: 'დოზის კალკულატორი',
+  subtitle: 'აირჩიეთ წამალი, მიუთითეთ ბავშვის წონა და ასაკი',
+  medicationLabel: 'წამალი',
+  medicationPlaceholder: 'ჩაწერეთ წამლის სახელი',
+  noMatch: 'ასეთი წამალი ცნობარში არ არის',
+  weightLabel: 'ბავშვის წონა (კგ)',
+  yearsLabel: 'ასაკი — წელი',
+  monthsLabel: 'თვე',
+  concentrationLabel: 'პრეპარატის კონცენტრაცია',
+  concentrationHint: 'შეამოწმეთ შეფუთვაზე — მილილიტრი სწორედ ამაზეა დამოკიდებული.',
+  emptyPrompt: 'შეიყვანეთ წონა და ასაკი',
+  singleDoseLabel: 'ერთჯერადი დოზა',
+  intervalLabel: 'მიღების ინტერვალი',
+  dailyMaxLabel: 'დღეში მაქსიმუმ',
+  bandLabel: 'ასაკობრივი საფეხური',
+  disclaimer:
+    'გამოთვლა საორიენტაციოა და ექიმის დანიშნულებას არ ცვლის. ზუსტი დოზა '
+    + 'დიაგნოზზე, თანმხლებ დაავადებებსა და სხვა მედიკამენტებზეა დამოკიდებული.',
+  blockedMinAge: '{name} {months} თვემდე არ გამოიყენება — მიმართეთ პედიატრს.',
+  blockedMinWeight: 'მიმართეთ პედიატრს ინდივიდუალური დოზირებისთვის.',
+  blockedAgeRange: 'ასაკი ცნობარის დიაპაზონს სცდება — მიმართეთ ექიმს.',
+  cappedWarning: 'გამოთვლილი დოზა თერაპიულ ზღვარს აჭარბებდა — შემცირებულია {mg} მგ-მდე.',
+} as const;
+
+export type CalculatorTexts = { -readonly [K in keyof typeof DEFAULT_CALCULATOR_TEXTS]: string };
+
+/** შენახული ტექსტები ნაგულისხმევთან — ცარიელი ან უცნობი ველი იგნორდება. */
+export function withDefaultTexts(stored?: Partial<Record<string, unknown>> | null): CalculatorTexts {
+  const texts = { ...DEFAULT_CALCULATOR_TEXTS } as CalculatorTexts;
+  for (const key of Object.keys(texts) as (keyof CalculatorTexts)[]) {
+    const value = stored?.[key];
+    if (typeof value === 'string' && value.trim()) texts[key] = value;
+  }
+  return texts;
+}
+
+const fill = (template: string, values: Record<string, string | number>) =>
+  template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
+
 export interface DoseResult {
   singleMgMin: number;
   singleMgMax: number;
@@ -81,16 +127,17 @@ export function calculateDose(
   weightKg: number,
   ageMonths: number,
   concentration?: Concentration,
+  texts: Pick<CalculatorTexts, 'blockedMinAge' | 'blockedMinWeight' | 'blockedAgeRange' | 'cappedWarning'> = DEFAULT_CALCULATOR_TEXTS,
 ): DoseResult | DoseBlocked {
   if (ageMonths < medication.minAgeMonths) {
     return {
-      blocked: `${medication.name} ${medication.minAgeMonths} თვემდე არ გამოიყენება — მიმართეთ პედიატრს.`,
+      blocked: fill(texts.blockedMinAge, { name: medication.name, months: medication.minAgeMonths }),
     };
   }
 
   // წონის ქვედა ზღვარი — ასეთ პატარებზე დოზა ინდივიდუალურად ინიშნება
   if (weightKg < medication.minWeightKg) {
-    return { blocked: 'მიმართეთ პედიატრს ინდივიდუალური დოზირებისთვის.' };
+    return { blocked: fill(texts.blockedMinWeight, { name: medication.name }) };
   }
 
   const warnings: string[] = [];
@@ -110,7 +157,7 @@ export function calculateDose(
     };
   } else {
     const band = (medication.ageBands ?? []).find((b) => ageMonths < b.untilMonths);
-    if (!band) return { blocked: 'ასაკი ცნობარის დიაპაზონს სცდება — მიმართეთ ექიმს.' };
+    if (!band) return { blocked: fill(texts.blockedAgeRange, { name: medication.name }) };
 
     raw = { min: band.mg, max: band.mg };
     bandLabel = band.label;
@@ -121,9 +168,7 @@ export function calculateDose(
   const cappedBySingleLimit = raw.max > maxSingleMg;
 
   if (cappedBySingleLimit) {
-    warnings.push(
-      `გამოთვლილი დოზა თერაპიულ ზღვარს აჭარბებდა — შემცირებულია ${round(maxSingleMg)} მგ-მდე.`,
-    );
+    warnings.push(fill(texts.cappedWarning, { name: medication.name, mg: round(maxSingleMg) }));
   }
 
   const result: DoseResult = {

@@ -5,7 +5,7 @@ import { apiFetch, getSessionUser } from '@/lib/session';
 import { can, getEntitlements } from '@/lib/entitlements';
 import { SunLogo } from '../components/Brand';
 import { CalculatorForm } from './CalculatorForm';
-import type { Medication } from '@/lib/medications';
+import { withDefaultTexts, type CalculatorTexts, type Medication } from '@/lib/medications';
 import styles from './calculator.module.css';
 
 export const metadata = { title: 'დოზის კალკულატორი — AskDrTeo' };
@@ -21,7 +21,12 @@ export default async function CalculatorPage() {
     return <LockedNotice title="დოზის კალკულატორი" />;
   }
 
-  const medications = await apiFetch<Medication[]>('/medications');
+  const [medications, stored] = await Promise.all([
+    apiFetch<Medication[]>('/medications'),
+    apiFetch<CalculatorTexts>('/medications/texts'),
+  ]);
+  // სერვერი ვერ პასუხობს — ნაგულისხმევი ტექსტები, ცარიელი გვერდი არა
+  const texts = withDefaultTexts(stored);
 
   return (
     <main className={styles.page}>
@@ -31,15 +36,13 @@ export default async function CalculatorPage() {
 
       <div className={styles.headerBar}>
         <div className={styles.headerInner}>
-          <h1 className={styles.headerTitle}>დოზის კალკულატორი</h1>
-          <p className={styles.headerSubtitle}>
-            აირჩიეთ წამალი, მიუთითეთ ბავშვის წონა და ასაკი
-          </p>
+          <h1 className={styles.headerTitle}>{texts.title}</h1>
+          <p className={styles.headerSubtitle}>{texts.subtitle}</p>
         </div>
       </div>
 
       <div className={styles.card}>
-        <CalculatorForm medications={medications ?? []} />
+        <CalculatorForm medications={medications ?? []} texts={texts} />
       </div>
     </main>
   );

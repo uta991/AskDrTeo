@@ -5,9 +5,17 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { AuditAction, MedicationDosingType, Prisma } from '@prisma/client';
+import {
+  DEFAULT_CALCULATOR_TEXTS,
+  withDefaultTexts,
+  type CalculatorTexts,
+} from '@askdrteo/dosing';
 import { PrismaService } from '@/common/prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateMedicationDto, UpdateMedicationDto } from './dto/medication.dto';
+
+const TEXTS_KEY = 'calculator_texts';
+const TEXT_MAX_LENGTH = 600;
 
 @Injectable()
 export class MedicationsService {
@@ -30,6 +38,51 @@ export class MedicationsService {
       where: { deletedAt: null },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     });
+  }
+
+  /** კალკულატორის ტექსტები — შენახული ნაგულისხმევთან ერთად. */
+  async texts(): Promise<CalculatorTexts> {
+    const row = await this.prisma.appSetting.findUnique({ where: { key: TEXTS_KEY } });
+    return withDefaultTexts(row?.value as Record<string, unknown> | null);
+  }
+
+  /**
+   * ტექსტების შენახვა. ინახება მხოლოდ ის, რაც ნაგულისხმევისგან
+   * განსხვავდება — ასე კოდში შესწორებული ტექსტი ავტომატურად აისახება
+   * ყველგან, სადაც ადმინს არ შეუცვლია.
+   */
+  async saveTexts(input: Record<string, unknown>, actorId: string): Promise<CalculatorTexts> {
+    const changed: Record<string, string> = {};
+    for (const key of Object.keys(DEFAULT_CALCULATOR_TEXTS) as (keyof CalculatorTexts)[]) {
+      const value = input[key];
+      if (value === undefined || value === null) continue;
+      if (typeof value !== 'string') throw new BadRequestException('ტექსტი უნდა იყოს სტრიქონი');
+      const trimmed = value.trim();
+      if (trimmed.length > TEXT_MAX_LENGTH) {
+        throw new BadRequestException(`ტექსტი ძალიან გრძელია (მაქს. ${TEXT_MAX_LENGTH} სიმბოლო)`);
+      }
+      if (trimmed && trimmed !== DEFAULT_CALCULATOR_TEXTS[key]) changed[key] = trimmed;
+    }
+
+    const before = await this.texts();
+    await this.prisma.appSetting.upsert({
+      where: { key: TEXTS_KEY },
+      create: { key: TEXTS_KEY, value: changed, description: 'დოზის კალკულატორის ტექსტები' },
+      update: { value: changed },
+    });
+    const after = withDefaultTexts(changed);
+
+    await this.audit.record({
+      actorId,
+      action: AuditAction.UPDATE,
+      entityType: 'AppSetting',
+      entityId: TEXTS_KEY,
+      before,
+      after,
+      description: 'კალკულატორის ტექსტები შეიცვალა',
+    });
+
+    return after;
   }
 
   async create(dto: CreateMedicationDto, actorId: string) {

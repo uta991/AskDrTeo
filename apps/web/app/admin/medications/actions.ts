@@ -83,3 +83,29 @@ export async function deleteMedication(
     return { error: error instanceof Error ? error.message : 'წაშლა ვერ მოხერხდა' };
   }
 }
+
+/** კალკულატორის ტექსტები — ცარიელი ველი ნაგულისხმევს აბრუნებს. */
+export async function saveCalculatorTexts(texts: Record<string, string>): Promise<MedicationState> {
+  try {
+    await apiMutate('/admin/medications/texts', 'PUT', texts);
+    revalidate();
+    return { notice: 'ტექსტები შენახულია' };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'შენახვა ვერ მოხერხდა' };
+  }
+}
+
+/** ჩართვა / გამორთვა — გამორთული კალკულატორში აღარ ჩანს, მონაცემი რჩება. */
+export async function setMedicationActive(
+  medication: Omit<MedicationInput, 'id'> & { id: string },
+  isActive: boolean,
+): Promise<MedicationState> {
+  const { id, ...body } = medication;
+  try {
+    await apiMutate(`/admin/medications/${encodeURIComponent(id)}`, 'PATCH', { ...body, isActive });
+    revalidate();
+    return { notice: isActive ? 'ჩაირთო' : 'გამოირთო' };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'ვერ შეიცვალა' };
+  }
+}
