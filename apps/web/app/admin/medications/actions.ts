@@ -27,6 +27,8 @@ export interface MedicationInput {
   concentrations: { label: string; mg: number; ml: number }[];
   note?: string;
   sortOrder: number;
+  /** მხოლოდ რედაქტირებისას — კალკულატორში ჩანს თუ არა */
+  isActive?: boolean;
 }
 
 const revalidate = () => {

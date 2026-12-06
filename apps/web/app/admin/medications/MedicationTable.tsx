@@ -2,7 +2,7 @@
 
 import { Fragment, useActionState, useState, useTransition } from 'react';
 import { searchMedications, type CalculatorTexts, type Medication } from '@/lib/medications';
-import { deleteMedication, setMedicationActive, type MedicationState } from './actions';
+import { deleteMedication, saveMedication, setMedicationActive, type MedicationState } from './actions';
 import { DoseTable } from './DoseTable';
 import { MedicationForm } from './MedicationForm';
 import styles from '../admin.module.css';
@@ -74,11 +74,213 @@ function Details({ medication, texts }: { medication: Medication; texts: Calcula
       {!!toggleState.error && <p className={styles.actionError}>{toggleState.error}</p>}
       {!!deleteState.error && <p className={styles.actionError}>{deleteState.error}</p>}
 
-      <DoseTable medication={medication} texts={texts} />
-
-      <h4 className={styles.medDetailsTitle}>ყველა მონაცემის რედაქტირება</h4>
+      <h4 className={styles.medDetailsTitle}>სრული რედაქტირება — კონცენტრაციები და ასაკობრივი დოზები</h4>
       <MedicationForm key={JSON.stringify(medication)} medication={medication} />
+
+      <DoseTable medication={medication} texts={texts} />
     </div>
+  );
+}
+
+/** უჯრის რიცხვი; მძიმეც მიიღება. */
+function num(value: string): number | undefined {
+  const raw = value.trim().replace(',', '.');
+  if (!raw) return undefined;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+const text = (value: number | null | undefined) => (value === null || value === undefined ? '' : String(value));
+
+type Draft = Record<
+  'sortOrder' | 'name' | 'mgPerKgMin' | 'mgPerKgMax' | 'intervalHoursMin' | 'intervalHoursMax'
+  | 'maxDailyMg' | 'minAgeMonths' | 'minWeightKg' | 'note',
+  string
+> & { isActive: boolean };
+
+const draftOf = (m: Medication): Draft => ({
+  sortOrder: text(m.sortOrder ?? 0),
+  name: m.name,
+  mgPerKgMin: text(m.mgPerKgMin),
+  mgPerKgMax: text(m.mgPerKgMax),
+  intervalHoursMin: text(m.intervalHoursMin),
+  intervalHoursMax: text(m.intervalHoursMax),
+  maxDailyMg: text(m.maxDailyMg),
+  minAgeMonths: text(m.minAgeMonths),
+  minWeightKg: text(m.minWeightKg),
+  note: m.note ?? '',
+  isActive: m.isActive !== false,
+});
+
+/**
+ * ცხრილის სტრიქონი — უჯრებში პირდაპირ იწერება, როგორც Excel-ში.
+ *
+ * შეცვლილი სტრიქონი ყვითლდება და „შენახვა" ჩნდება. კონცენტრაციები და
+ * ასაკობრივი საფეხურები რამდენიმე ჩანაწერია — ისინი ▾-ით გაშლილ
+ * ფორმაში იცვლება.
+ */
+function EditableRow({
+  medication: m,
+  isOpen,
+  onToggle,
+}: {
+  medication: Medication;
+  isOpen: boolean;
+  onToggle: () => void;
+}) {
+  const [draft, setDraft] = useState<Draft>(() => draftOf(m));
+  const [state, setState] = useState<MedicationState>({});
+  const [pending, start] = useTransition();
+  const original = draftOf(m);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(original);
+  const perKg = m.dosingType === 'PER_KG';
+
+  const cell = (key: Exclude<keyof Draft, 'isActive'>, width: string, placeholder?: string) => (
+    <input
+      value={draft[key]}
+      placeholder={placeholder}
+      aria-label={key}
+      inputMode={key === 'name' || key === 'note' ? 'text' : 'decimal'}
+      onChange={(event) => {
+        setState({});
+        setDraft((prev) => ({ ...prev, [key]: event.target.value }));
+      }}
+      onKeyDown={(event) => event.key === 'Enter' && dirty && save()}
+      className={styles.cellInput}
+      style={{ width }}
+    />
+  );
+
+  const save = () => {
+    const iMin = num(draft.intervalHoursMin);
+    const iMax = num(draft.intervalHoursMax) ?? iMin;
+    const kMin = num(draft.mgPerKgMin);
+    const kMax = num(draft.mgPerKgMax) ?? kMin;
+    const daily = num(draft.maxDailyMg);
+
+    const problem = !draft.name.trim()
+      ? 'ჩაწერეთ სახელი'
+      : perKg && (!kMin || !kMax || kMin > kMax)
+        ? 'მგ/კგ: მინიმუმი და მაქსიმუმი (მინ. ≤ მაქს.)'
+        : !iMin || !iMax || !Number.isInteger(iMin) || !Number.isInteger(iMax) || iMin > iMax
+          ? 'ინტერვალი: მთელი საათები (მინ. ≤ მაქს.)'
+          : !daily || daily <= 0
+            ? 'დღეში მაქსიმუმი მგ-ში'
+            : null;
+    if (problem) {
+      setState({ error: problem });
+      return;
+    }
+
+    start(async () => {
+      setState(
+        await saveMedication({
+          ...toInput(m),
+          name: draft.name.trim(),
+          sortOrder: num(draft.sortOrder) ?? 0,
+          mgPerKgMin: perKg ? kMin : undefined,
+          mgPerKgMax: perKg ? kMax : undefined,
+          intervalHoursMin: iMin!,
+          intervalHoursMax: iMax!,
+          maxDailyMg: daily!,
+          minAgeMonths: num(draft.minAgeMonths) ?? 0,
+          minWeightKg: num(draft.minWeightKg) ?? 0,
+          note: draft.note.trim() || undefined,
+          // ერთი მოთხოვნით — ცალკე გაგზავნა ახლად შენახულს ძველით გადაწერდა
+          isActive: draft.isActive,
+        }),
+      );
+    });
+  };
+
+  return (
+    <tr className={`${dirty ? styles.dirtyRow : ''} ${isOpen ? styles.medTableRowOpen : ''}`}>
+      <td className={styles.cellActions}>
+        {dirty && (
+          <>
+            <button type="button" className={styles.cellSave} disabled={pending} onClick={save}>
+              {pending ? '…' : 'შენახვა'}
+            </button>
+            <button
+              type="button"
+              className={styles.cellLink}
+              disabled={pending}
+              onClick={() => {
+                setDraft(original);
+                setState({});
+              }}
+            >
+              გაუქმება
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          className={styles.cellLink}
+          aria-expanded={isOpen}
+          onClick={onToggle}
+          title="დოზების ცხრილი, კონცენტრაციები, წაშლა"
+        >
+          {isOpen ? '▴ დახურვა' : '▾ მეტი'}
+        </button>
+        {!!state.error && <span className={styles.fieldError}>{state.error}</span>}
+        {!dirty && !!state.notice && <span className={styles.actionNotice}>✓ შენახულია</span>}
+      </td>
+      <td>{cell('sortOrder', '44px')}</td>
+      <td>{cell('name', '150px')}</td>
+      <td>
+        {perKg ? (
+          <span className={styles.cellPair}>
+            {cell('mgPerKgMin', '52px')}–{cell('mgPerKgMax', '52px')}
+            <span className={styles.cellUnit}>მგ/კგ</span>
+          </span>
+        ) : (
+          <button type="button" className={styles.cellLink} onClick={onToggle}>
+            {rule(m)} ✎
+          </button>
+        )}
+      </td>
+      <td>
+        <span className={styles.cellPair}>
+          {cell('intervalHoursMin', '42px')}–{cell('intervalHoursMax', '42px')}
+          <span className={styles.cellUnit}>სთ</span>
+        </span>
+      </td>
+      <td>
+        <span className={styles.cellPair}>
+          {cell('maxDailyMg', '64px')}
+          <span className={styles.cellUnit}>მგ</span>
+        </span>
+      </td>
+      <td>
+        <span className={styles.cellPair}>
+          {cell('minAgeMonths', '46px')}
+          <span className={styles.cellUnit}>თვე</span>
+        </span>
+      </td>
+      <td>
+        <span className={styles.cellPair}>
+          {cell('minWeightKg', '46px')}
+          <span className={styles.cellUnit}>კგ</span>
+        </span>
+      </td>
+      <td>
+        <button type="button" className={styles.cellLink} onClick={onToggle}>
+          {m.concentrations.map((c) => c.label).join('; ')} ✎
+        </button>
+      </td>
+      <td>{cell('note', '180px', 'შენიშვნა მშობლისთვის')}</td>
+      <td>
+        <label className={styles.cellCheck}>
+          <input
+            type="checkbox"
+            checked={draft.isActive}
+            onChange={(event) => setDraft((prev) => ({ ...prev, isActive: event.target.checked }))}
+          />
+          {draft.isActive ? 'ჩანს' : 'დამალული'}
+        </label>
+      </td>
+    </tr>
   );
 }
 
@@ -95,7 +297,7 @@ export function MedicationTable({ medications, texts }: { medications: Medicatio
 
   const found = searchMedications(medications, query);
   const visible = open || !!query.trim();
-  const columns = 10;
+  const columns = 11;
 
   return (
     <section className={styles.medList}>
@@ -124,6 +326,7 @@ export function MedicationTable({ medications, texts }: { medications: Medicatio
           <table className={`${styles.dataTable} ${styles.medTable}`}>
             <thead>
               <tr>
+                <th />
                 <th>#</th>
                 <th>წამალი</th>
                 <th>დოზა</th>
@@ -146,30 +349,12 @@ export function MedicationTable({ medications, texts }: { medications: Medicatio
                 const isOpen = expanded === m.id;
                 return (
                   <Fragment key={m.id}>
-                    <tr
-                      className={`${styles.medTableRow} ${isOpen ? styles.medTableRowOpen : ''}`}
-                      onClick={() => setExpanded(isOpen ? null : m.id)}
-                      tabIndex={0}
-                      aria-expanded={isOpen}
-                      onKeyDown={(e) => e.key === 'Enter' && setExpanded(isOpen ? null : m.id)}
-                    >
-                      <td>{m.sortOrder ?? 0}</td>
-                      <td>
-                        <strong>{m.name}</strong> <span className={styles.chevron}>{isOpen ? '▴' : '▾'}</span>
-                      </td>
-                      <td>{rule(m)}</td>
-                      <td>{span(m.intervalHoursMin, m.intervalHoursMax, 'სთ')}</td>
-                      <td>{m.maxDailyMg} მგ</td>
-                      <td>{m.minAgeMonths} თვე</td>
-                      <td>{m.minWeightKg} კგ</td>
-                      <td>{m.concentrations.map((c) => c.label).join('; ')}</td>
-                      <td className={styles.noteCell}>{m.note ?? ''}</td>
-                      <td>
-                        <span className={m.isActive !== false ? styles.badgeActive : styles.badgeOff}>
-                          {m.isActive !== false ? 'ჩანს' : 'დამალული'}
-                        </span>
-                      </td>
-                    </tr>
+                    <EditableRow
+                      key={JSON.stringify(m)}
+                      medication={m}
+                      isOpen={isOpen}
+                      onToggle={() => setExpanded(isOpen ? null : m.id)}
+                    />
                     {isOpen && (
                       <tr className={styles.medTableDetails}>
                         <td colSpan={columns}>

@@ -1078,3 +1078,74 @@
   padding: 6px 10px;
   white-space: nowrap;
 }
+
+.cellInput {
+  height: 34px;
+  padding: 0 8px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+}
+
+.cellInput:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.cellPair {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.cellUnit {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.cellLink {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--primary-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cellCheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.cellActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 96px;
+}
+
+.cellSave {
+  height: 32px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  color: #1d1d1d;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dirtyRow > td {
+  background: rgba(242, 212, 138, 0.22);
+}
