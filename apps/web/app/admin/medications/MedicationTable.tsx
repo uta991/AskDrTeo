@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useActionState, useState, useTransition } from 'react';
+import { Fragment, type MouseEvent, useActionState, useState, useTransition } from 'react';
 import { searchMedications, type CalculatorTexts, type Medication } from '@/lib/medications';
 import { deleteMedication, saveMedication, setMedicationActive, type MedicationState } from './actions';
 import { DoseTable } from './DoseTable';
@@ -135,21 +135,27 @@ function EditableRow({
   const dirty = JSON.stringify(draft) !== JSON.stringify(original);
   const perKg = m.dosingType === 'PER_KG';
 
-  const cell = (key: Exclude<keyof Draft, 'isActive'>, width: string, placeholder?: string) => (
-    <input
-      value={draft[key]}
-      placeholder={placeholder}
-      aria-label={key}
-      inputMode={key === 'name' || key === 'note' ? 'text' : 'decimal'}
-      onChange={(event) => {
-        setState({});
-        setDraft((prev) => ({ ...prev, [key]: event.target.value }));
-      }}
-      onKeyDown={(event) => event.key === 'Enter' && dirty && save()}
-      className={styles.cellInput}
-      style={{ width }}
-    />
-  );
+  const change = (key: Exclude<keyof Draft, 'isActive'>, value: string) => {
+    setState({});
+    setDraft((prev) => ({ ...prev, [key]: value }));
+  };
+
+  /** უჯრა ჩვეულებრივ ტექსტად ჩანს; სიგანე შიგთავსს მიჰყვება. */
+  const cell = (key: Exclude<keyof Draft, 'isActive' | 'note'>, minChars: number) => {
+    const length = Math.max(draft[key].length, minChars);
+    const georgian = /[ა-ჰ]/.test(draft[key]);
+    return (
+      <input
+        value={draft[key]}
+        aria-label={key}
+        inputMode={key === 'name' ? 'text' : 'decimal'}
+        onChange={(event) => change(key, event.target.value)}
+        onKeyDown={(event) => event.key === 'Enter' && dirty && save()}
+        className={styles.cellInput}
+        style={{ width: `calc(${length * (georgian ? 1.2 : 1)}ch + 10px)` }}
+      />
+    );
+  };
 
   const save = () => {
     const iMin = num(draft.intervalHoursMin);
@@ -193,94 +199,97 @@ function EditableRow({
     });
   };
 
+  // სტრიქონზე დაჭერა (არა ველზე) დეტალებს შლის — როგორც ადრე
+  const toggleFromRow = (event: MouseEvent) => {
+    const target = event.target as HTMLElement;
+    if (target.closest('input, button, label')) return;
+    onToggle();
+  };
+
   return (
-    <tr className={`${dirty ? styles.dirtyRow : ''} ${isOpen ? styles.medTableRowOpen : ''}`}>
-      <td className={styles.cellActions}>
-        {dirty && (
-          <>
-            <button type="button" className={styles.cellSave} disabled={pending} onClick={save}>
-              {pending ? '…' : 'შენახვა'}
-            </button>
-            <button
-              type="button"
-              className={styles.cellLink}
-              disabled={pending}
-              onClick={() => {
-                setDraft(original);
-                setState({});
-              }}
-            >
-              გაუქმება
-            </button>
-          </>
-        )}
-        <button
-          type="button"
-          className={styles.cellLink}
-          aria-expanded={isOpen}
-          onClick={onToggle}
-          title="დოზების ცხრილი, კონცენტრაციები, წაშლა"
-        >
-          {isOpen ? '▴ დახურვა' : '▾ მეტი'}
-        </button>
-        {!!state.error && <span className={styles.fieldError}>{state.error}</span>}
-        {!dirty && !!state.notice && <span className={styles.actionNotice}>✓ შენახულია</span>}
-      </td>
-      <td>{cell('sortOrder', '44px')}</td>
-      <td>{cell('name', '150px')}</td>
-      <td>
-        {perKg ? (
+    <>
+      <tr
+        className={`${styles.medTableRow} ${dirty ? styles.dirtyRow : ''} ${isOpen ? styles.medTableRowOpen : ''}`}
+        onClick={toggleFromRow}
+      >
+        <td>{cell('sortOrder', 1)}</td>
+        <td>
           <span className={styles.cellPair}>
-            {cell('mgPerKgMin', '52px')}–{cell('mgPerKgMax', '52px')}
-            <span className={styles.cellUnit}>მგ/კგ</span>
+            <strong>{cell('name', 4)}</strong>
+            <button type="button" className={styles.chevronButton} aria-expanded={isOpen} onClick={onToggle}>
+              {isOpen ? '▴' : '▾'}
+            </button>
           </span>
-        ) : (
-          <button type="button" className={styles.cellLink} onClick={onToggle}>
-            {rule(m)} ✎
-          </button>
-        )}
-      </td>
-      <td>
-        <span className={styles.cellPair}>
-          {cell('intervalHoursMin', '42px')}–{cell('intervalHoursMax', '42px')}
-          <span className={styles.cellUnit}>სთ</span>
-        </span>
-      </td>
-      <td>
-        <span className={styles.cellPair}>
-          {cell('maxDailyMg', '64px')}
-          <span className={styles.cellUnit}>მგ</span>
-        </span>
-      </td>
-      <td>
-        <span className={styles.cellPair}>
-          {cell('minAgeMonths', '46px')}
-          <span className={styles.cellUnit}>თვე</span>
-        </span>
-      </td>
-      <td>
-        <span className={styles.cellPair}>
-          {cell('minWeightKg', '46px')}
-          <span className={styles.cellUnit}>კგ</span>
-        </span>
-      </td>
-      <td>
-        <button type="button" className={styles.cellLink} onClick={onToggle}>
-          {m.concentrations.map((c) => c.label).join('; ')} ✎
-        </button>
-      </td>
-      <td>{cell('note', '180px', 'შენიშვნა მშობლისთვის')}</td>
-      <td>
-        <label className={styles.cellCheck}>
-          <input
-            type="checkbox"
-            checked={draft.isActive}
-            onChange={(event) => setDraft((prev) => ({ ...prev, isActive: event.target.checked }))}
+        </td>
+        <td>
+          {perKg ? (
+            <span className={styles.cellPair}>
+              {cell('mgPerKgMin', 1)}–{cell('mgPerKgMax', 1)} მგ/კგ
+            </span>
+          ) : (
+            rule(m)
+          )}
+        </td>
+        <td>
+          <span className={styles.cellPair}>
+            {cell('intervalHoursMin', 1)}–{cell('intervalHoursMax', 1)} სთ
+          </span>
+        </td>
+        <td>
+          <span className={styles.cellPair}>{cell('maxDailyMg', 1)} მგ</span>
+        </td>
+        <td>
+          <span className={styles.cellPair}>{cell('minAgeMonths', 1)} თვე</span>
+        </td>
+        <td>
+          <span className={styles.cellPair}>{cell('minWeightKg', 1)} კგ</span>
+        </td>
+        <td>{m.concentrations.map((c) => c.label).join('; ')}</td>
+        <td className={styles.noteCell}>
+          <textarea
+            value={draft.note}
+            aria-label="note"
+            placeholder="შენიშვნა"
+            rows={Math.max(1, Math.ceil(draft.note.length / 18))}
+            onChange={(event) => change('note', event.target.value)}
+            className={`${styles.cellInput} ${styles.cellArea}`}
           />
-          {draft.isActive ? 'ჩანს' : 'დამალული'}
-        </label>
-      </td>
-    </tr>
+        </td>
+        <td>
+          <button
+            type="button"
+            title="დააჭირეთ შესაცვლელად"
+            className={draft.isActive ? styles.badgeActive : styles.badgeOff}
+            onClick={() => setDraft((prev) => ({ ...prev, isActive: !prev.isActive }))}
+          >
+            {draft.isActive ? 'ჩანს' : 'დამალული'}
+          </button>
+        </td>
+      </tr>
+      {(dirty || !!state.error) && (
+        <tr className={styles.dirtyRow}>
+          <td colSpan={10}>
+            <div className={styles.saveBar}>
+              <button type="button" className={styles.cellSave} disabled={pending || !dirty} onClick={save}>
+                {pending ? 'ინახება…' : 'ცვლილების შენახვა'}
+              </button>
+              <button
+                type="button"
+                className={styles.cellLink}
+                disabled={pending}
+                onClick={() => {
+                  setDraft(original);
+                  setState({});
+                }}
+              >
+                გაუქმება
+              </button>
+              {!!state.error && <span className={styles.fieldError}>{state.error}</span>}
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
 
@@ -297,7 +306,7 @@ export function MedicationTable({ medications, texts }: { medications: Medicatio
 
   const found = searchMedications(medications, query);
   const visible = open || !!query.trim();
-  const columns = 11;
+  const columns = 10;
 
   return (
     <section className={styles.medList}>
@@ -326,7 +335,6 @@ export function MedicationTable({ medications, texts }: { medications: Medicatio
           <table className={`${styles.dataTable} ${styles.medTable}`}>
             <thead>
               <tr>
-                <th />
                 <th>#</th>
                 <th>წამალი</th>
                 <th>დოზა</th>

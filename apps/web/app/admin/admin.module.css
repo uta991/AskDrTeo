@@ -1080,25 +1080,34 @@
 }
 
 .cellInput {
-  height: 34px;
-  padding: 0 8px;
-  border: 1.5px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text-primary);
+  /* ჩვეულებრივ ტექსტად ჩანს — ჩარჩო მხოლოდ მიტანისას და დაჭერისას */
+  height: 28px;
+  min-width: 2ch;
+  padding: 0 4px;
+  border: 1.5px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
   font: inherit;
-  font-size: 13px;
+  font-weight: inherit;
+}
+
+.cellInput:hover {
+  border-color: var(--border);
+  border-style: dashed;
 }
 
 .cellInput:focus {
   outline: none;
+  border-style: solid;
   border-color: var(--primary);
+  background: var(--surface);
 }
 
 .cellPair {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 1px;
   white-space: nowrap;
 }
 
@@ -1148,4 +1157,38 @@
 
 .dirtyRow > td {
   background: rgba(242, 212, 138, 0.22);
+}
+
+.chevronButton {
+  background: none;
+  border: none;
+  padding: 0 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.saveBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+button.badgeActive,
+button.badgeOff {
+  border: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cellArea {
+  display: block;
+  width: 100%;
+  min-width: 120px;
+  height: auto;
+  padding: 2px 4px;
+  resize: none;
+  line-height: 1.45;
+  color: var(--text-secondary);
 }
